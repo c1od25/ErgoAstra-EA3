@@ -11,7 +11,7 @@
 
 EA3 pairs two nRF52840 halves with external nRF24L01 radios and an ESP32-S3 receiver. Both halves and the receiver share the same 71-position layout.
 
-**PCB design files:** The editable PCB source files for EA3 are not yet public. We will publish them once the design is complete.
+**PCB designs and 3D enclosure models:** The editable source files for EA3 are not yet public. We will publish the files for each design once it is complete.
 
 ## Source map
 
