@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+description: EA3 ESP32-S3 legacy USB OTG adaptation
+compatible: "lab,esp32s3-usb-otg"
+include: ["snps,dwc2.yaml"]
+properties:
+  clocks:
+    required: true

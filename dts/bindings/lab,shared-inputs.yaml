@@ -1,0 +1,25 @@
+description: EA3 input-only GPIO controller sharing bounded-age port samples
+compatible: "lab,shared-inputs"
+include: [base.yaml, gpio-controller.yaml]
+
+properties:
+  input-port:
+    type: phandle
+    required: true
+    description: Physical GPIO controller providing raw input port samples
+  cache-max-age-us:
+    type: int
+    required: true
+    description: Maximum sample age for controls; ordinary GPIO reads always refresh
+  irq-gpios:
+    type: phandle-array
+    required: true
+    description: Native MCU GPIO connected to TCA9555 INT, owned by this controller
+  "#gpio-cells":
+    const: 2
+  ngpios:
+    const: 16
+
+gpio-cells:
+  - pin
+  - flags

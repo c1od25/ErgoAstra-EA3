@@ -1,0 +1,9 @@
+/ {
+    chosen {
+        zephyr,bt-hci = &layer_sdc;
+    };
+    layer_sdc: bt_hci_sdc {
+        compatible = "nordic,bt-hci-sdc";
+        status = "okay";
+    };
+};

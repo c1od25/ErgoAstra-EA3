@@ -1,0 +1,14 @@
+file_format: "1"
+id: ea3_rf24_v1
+name: ErgoAstra
+type: shield
+url: https://github.com/c1od25/ErgoAstra-EA3
+requires: [pro_micro]
+features:
+  - keys
+  - display
+siblings:
+  - ea3_rf24_v1_rf_left
+  - ea3_rf24_v1_rf_right
+  - ea3_rf24_v1_rf_dongle_screen
+  - ea3_rf24_v1_rf_dongle

@@ -1,0 +1,11 @@
+/ {
+    chosen {
+        zephyr,shell-uart = &lab_update_uart;
+    };
+};
+
+&zephyr_udc0 {
+    lab_update_uart: lab_update_uart {
+        compatible = "zephyr,cdc-acm-uart";
+    };
+};

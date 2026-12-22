@@ -1,0 +1,30 @@
+config LAB_STUDIO
+    bool "EA3 Studio board policy"
+    depends on ZMK_STUDIO_RPC
+    help
+      Gate Studio transport selection on EA3's capability mask. Reject BLE
+      sessions and images without persistent settings, and publish availability.
+
+DT_CHOSEN_LAB_STUDIO_RPC_UART := zmk,studio-rpc-uart
+
+config ZMK_STUDIO_TRANSPORT_CDC
+    bool "Composite CDC ACM"
+    depends on ZMK_STUDIO_RPC
+    select SERIAL
+    select RING_BUFFER
+    select UART_INTERRUPT_DRIVEN
+    select ZMK_STUDIO_EXTERNAL_USB_TRANSPORT
+    default y if $(dt_chosen_enabled,$(DT_CHOSEN_LAB_STUDIO_RPC_UART)) && \
+                 $(dt_chosen_has_compat,$(DT_CHOSEN_LAB_STUDIO_RPC_UART),zephyr_cdc_acm_uart)
+    help
+      Use the composite USB CDC ACM interface for Studio RPC.
+
+config LAB_USB_UPDATE
+    bool "EA3 wired application update using the existing UF2 bootloader"
+    depends on SHELL_BACKEND_SERIAL && REBOOT
+    depends on (SOC_NRF52840 && USB_CDC_ACM && (SHIELD_EA3_RF24_V1_RF_LEFT || SHIELD_EA3_RF24_V1_RF_RIGHT)) || (SOC_ESP32S3 && LAB_ESP32S3_TINYUF2 && ESP_CONSOLE_UART && ZMK_STUDIO_TRANSPORT_CDC)
+
+config LAB_USB_RESET
+    bool "Report settings erase status and return to UF2"
+    depends on SHELL_BACKEND_SERIAL && REBOOT && SETTINGS
+    depends on SHIELD_SETTINGS_RESET || LAB_ESP32S3_SETTINGS_RESET

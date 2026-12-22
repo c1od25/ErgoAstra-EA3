@@ -1,0 +1,64 @@
+/*
+ * EA3 nRF52840 dongle radio and 71-position transform, shared by both modes.
+ *
+ * Same RF24 PRX + USB HID central as ea3_rf24_v1_rf_dongle, but the nRF24L01
+ * SPI/control pins are relocated so the ST7789 (YADS `dongle_screen` shield,
+ * ErgoAstra pinout) can own its pins:
+ *   screen: SCK D15/P1.13, MOSI D18/P1.15, MISO D14/P1.11, CS D9/P1.06,
+ *           DC D8/P1.04, RST D7/P0.11, BL/PWM D16/P0.10
+ * nRF24 keeps a dedicated SPI1, independent from the screen on SPI3:
+ *   CE D10/P0.09, CSN D19/P0.02, SCK D20/P0.29, MOSI D21/P0.31,
+ *   MISO D5/P0.24, IRQ D4/P0.22
+ *
+ * Deliberately does NOT include ea3_rf24_v1.dtsi: that would pull in kscan0
+ * (the dongle has no keys). The transform matches the shared 71-position keymap.
+ */
+#include <dt-bindings/pinctrl/nrf-pinctrl.h>
+
+#define LAB_STUDIO_TRANSFORM dongle_transform
+#include "layout_71.dtsi"
+
+/ {
+    chosen {
+        zmk,lab-rf24-radio = &nrf24l01;
+    };
+};
+
+/* Relocated nRF24L01 wiring (address must match both halves). */
+&pro_micro_spi {
+    status = "okay";
+    #address-cells = <1>;
+    #size-cells = <0>;
+    pinctrl-0 = <&lab_spi1_default>;
+    pinctrl-1 = <&lab_spi1_sleep>;
+    pinctrl-names = "default", "sleep";
+
+    nrf24l01: nrf24l01@0 {
+        compatible = "lab,nrf24l01";
+        reg = <0>;
+        spi-max-frequency = <8000000>;
+        ce-gpios = <&pro_micro 10 GPIO_ACTIVE_HIGH>;
+        csn-gpios = <&pro_micro 19 GPIO_ACTIVE_HIGH>;
+        irq-gpios = <&pro_micro 4 GPIO_ACTIVE_LOW>;
+        address = [E3 51 2B 3C 4D];
+    };
+};
+
+&pinctrl {
+    lab_spi1_default: lab_spi1_default {
+        group1 {
+            psels = <NRF_PSEL(SPIM_SCK, 0, 29)>,
+                    <NRF_PSEL(SPIM_MOSI, 0, 31)>,
+                    <NRF_PSEL(SPIM_MISO, 0, 24)>;
+        };
+    };
+
+    lab_spi1_sleep: lab_spi1_sleep {
+        group1 {
+            psels = <NRF_PSEL(SPIM_SCK, 0, 29)>,
+                    <NRF_PSEL(SPIM_MOSI, 0, 31)>,
+                    <NRF_PSEL(SPIM_MISO, 0, 24)>;
+            low-power-enable;
+        };
+    };
+};

@@ -1,0 +1,5 @@
+/* Only normal ESP screen builds load this overlay. RF SPI2 stays automatic. */
+&spi3 { zephyr,deferred-init; };
+&{/mipi_dbi} { zephyr,deferred-init; };
+&st7789 { zephyr,deferred-init; };
+&ledc0 { zephyr,deferred-init; };

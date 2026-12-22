@@ -1,0 +1,7 @@
+/* Studio is independent of display: both modes expose the combined keymap. */
+&zephyr_udc0 {
+    studio_cdc: studio_cdc { compatible = "zephyr,cdc-acm-uart"; };
+};
+/ {
+    chosen { zmk,studio-rpc-uart = &studio_cdc; };
+};

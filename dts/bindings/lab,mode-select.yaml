@@ -1,0 +1,11 @@
+description: EA3 three-position mode selector
+compatible: "lab,mode-select"
+include: base.yaml
+properties:
+  mode-gpios:
+    type: phandle-array
+    required: true
+  poll-period-ms:
+    type: int
+    required: true
+    description: Confirmation sample interval; three valid identical samples select a mode.

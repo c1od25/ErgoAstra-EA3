@@ -1,0 +1,15 @@
+zephyr_library()
+if(CONFIG_ZMK_BEHAVIOR_LOCAL_IDS OR CONFIG_ZMK_STUDIO)
+  # Make the Zephyr macros visible before ZMK's default-order DATA_SECTIONS.
+  zephyr_linker_sources(DATA_SECTIONS SORT_KEY 00 linker/iterable-compat.ld)
+endif()
+zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
+zephyr_library_sources_ifdef(CONFIG_LAB_ESP32S3_TINYUF2 src/tinyuf2_app.c)
+if(CONFIG_LAB_ESP32S3_TINYUF2)
+  zephyr_library_include_directories(${ESP_IDF_PATH}/components/esp_app_format/include)
+endif()
+if(CONFIG_LAB_ESP32S3_DISPLAY_RUNTIME)
+  set_source_files_properties(${APPLICATION_SOURCE_DIR}/src/display/main.c
+    TARGET_DIRECTORY app PROPERTIES HEADER_FILE_ONLY ON)
+  zephyr_library_sources(src/screen_runtime.c)
+endif()

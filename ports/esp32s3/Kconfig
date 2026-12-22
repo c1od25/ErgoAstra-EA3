@@ -1,0 +1,27 @@
+menu "EA3 portable receiver"
+config LAB_ESP32S3_TINYUF2
+    bool "ESP-IDF/TinyUF2 application boot"
+    depends on SOC_ESP32S3 && !ESP_SIMPLE_BOOT && !BOOTLOADER_MCUBOOT
+    help
+      Requires this branch's private application startup/linker patch.
+      Uses existing TinyUF2 ota_0; does not install or replace a bootloader.
+config ZMK_USB_HID_ASYNC_QUEUE
+    bool "Asynchronous USB HID queue (existing canonical fork API)"
+    depends on ZMK_USB && ZMK_SPLIT_ROLE_CENTRAL
+config LAB_ESP32S3_USB_PATCH
+    bool "EA3 ESP32-S3 legacy USB controller patch"
+    default y
+    depends on SOC_ESP32S3 && USB_DW && ZMK_USB
+    select USB_DEVICE_REMOTE_WAKEUP
+    help
+      Only provided by this branch's isolated Zephyr 4.1 patch tree.
+config LAB_ESP32S3_DISPLAY_RUNTIME
+    bool "EA3 single-queue delayed display startup"
+    depends on SOC_ESP32S3 && SHIELD_DONGLE_SCREEN && ZMK_DISPLAY
+    depends on !DONGLE_SCREEN_AMBIENT_LIGHT
+    select PWM
+    help
+      Initialize the LCD and LVGL after USB/RF startup, and own display,
+      refresh and backlight state on one preemptible queue. Uses this
+      branch's screen_runtime.overlay and the portable ST7789 driver.
+endmenu

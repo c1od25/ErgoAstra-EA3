@@ -1,0 +1,4 @@
+if SHIELD_EA3_PORT_DONGLE
+config ZMK_KEYBOARD_NAME
+    default "ErgoAstra ESP32-S3"
+endif

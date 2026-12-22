@@ -1,0 +1,25 @@
+if SHIELD_EA3_RF24_V1_RF_LEFT
+config ZMK_KEYBOARD_NAME
+    default "ErgoAstra"
+config LAB_RF24_PERIPHERAL_ID
+    default 0
+endif
+
+if SHIELD_EA3_RF24_V1_RF_RIGHT
+config ZMK_KEYBOARD_NAME
+    default "ErgoAstra Right"
+config LAB_RF24_PERIPHERAL_ID
+    default 1
+endif
+
+if SHIELD_EA3_RF24_V1_RF_DONGLE_SCREEN || SHIELD_EA3_RF24_V1_RF_DONGLE
+config ZMK_KEYBOARD_NAME
+    default "ErgoAstra nRF52840"
+endif
+
+if SHIELD_EA3_RF24_V1_RF_LEFT || SHIELD_EA3_RF24_V1_RF_RIGHT || SHIELD_EA3_RF24_V1_RF_DONGLE_SCREEN || SHIELD_EA3_RF24_V1_RF_DONGLE
+config ZMK_SPLIT
+    default y
+config LAB_RF24
+    default y
+endif

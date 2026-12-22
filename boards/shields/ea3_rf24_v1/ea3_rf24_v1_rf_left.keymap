@@ -1,0 +1,9 @@
+#include "ea3_rf24_v1.keymap"
+
+/* NOTE: this file is intentionally include-only. ZMK's keymap search order
+ * tries "ea3_rf24_v1_rf" / "ea3_rf24_v1" before the full variant shield name,
+ * so the shared ea3_rf24_v1.keymap above always wins and any node override
+ * added here (extra bindings, /delete-node/) is silently ignored
+ * (discovered 2026-09-08: pos4 override never reached the firmware).
+ * Put DUAL24 keymap changes in the shared file instead. Variant .overlay
+ * files ARE honored (see the mode LEDs in ea3_rf24_v1_rf_left.overlay). */

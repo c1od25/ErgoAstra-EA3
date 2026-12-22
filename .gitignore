@@ -1,0 +1,11 @@
+.west/
+.local/
+.venv/
+build*/
+*.uf2
+*.bin
+*.hex
+*.zip
+*.elf
+eap4_root.h
+air.conf

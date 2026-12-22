@@ -1,0 +1,20 @@
+config SHIELD_EA3_RF24_V1_LEFT
+    def_bool $(shields_list_contains,ea3_rf24_v1_left)
+
+config SHIELD_EA3_RF24_V1_RIGHT
+    def_bool $(shields_list_contains,ea3_rf24_v1_right)
+
+config SHIELD_EA3_RF24_V1_DONGLE
+    def_bool $(shields_list_contains,ea3_rf24_v1_dongle)
+
+config SHIELD_EA3_RF24_V1_RF_LEFT
+    def_bool $(shields_list_contains,ea3_rf24_v1_rf_left)
+
+config SHIELD_EA3_RF24_V1_RF_RIGHT
+    def_bool $(shields_list_contains,ea3_rf24_v1_rf_right)
+
+config SHIELD_EA3_RF24_V1_RF_DONGLE
+    def_bool $(shields_list_contains,ea3_rf24_v1_rf_dongle)
+
+config SHIELD_EA3_RF24_V1_RF_DONGLE_SCREEN
+    def_bool $(shields_list_contains,ea3_rf24_v1_rf_dongle_screen)

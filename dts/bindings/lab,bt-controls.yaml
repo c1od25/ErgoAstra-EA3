@@ -1,0 +1,15 @@
+description: EA3 mode-independent Bluetooth profile button and status LEDs
+compatible: "lab,bt-controls"
+include: base.yaml
+properties:
+  button-gpios:
+    type: phandle-array
+    required: true
+  profile-led-gpios:
+    type: phandle-array
+    description: Left host profile or right split-link readiness indicator (LED65, TCA9555 P11)
+    required: true
+  clear-led-gpios:
+    type: phandle-array
+    description: Left pairing clear indicator; inactive on right (LED66, TCA9555 P10)
+    required: true

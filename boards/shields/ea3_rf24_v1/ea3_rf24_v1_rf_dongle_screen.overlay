@@ -1,0 +1,10 @@
+/* Shared radio wiring is identical with or without the screen. */
+#include "dongle_radio.dtsi"
+
+&st7789 {
+    width = <240>;
+    height = <320>;
+    y-offset = <0>;
+};
+
+#include "dongle_studio.dtsi"

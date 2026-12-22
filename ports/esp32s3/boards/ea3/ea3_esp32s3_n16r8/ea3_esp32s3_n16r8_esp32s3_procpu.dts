@@ -1,0 +1,18 @@
+#include <../boards/espressif/esp32s3_devkitc/esp32s3_devkitc_procpu.dts>
+
+/* EA3-only USB OTG node: GPIO19 D-, GPIO20 D+. Legacy DWC2 API. */
+&{/soc} {
+    zephyr_udc0: lab_usb_otg: usb@60080000 {
+        compatible = "lab,esp32s3-usb-otg", "snps,dwc2";
+        reg = <0x60080000 0x40000>;
+        interrupts = <USB_INTR_SOURCE IRQ_DEFAULT_PRIORITY 0>;
+        interrupt-parent = <&intc>;
+        clocks = <&rtc ESP32_USB_MODULE>;
+        num-in-eps = <6>;
+        num-out-eps = <4>;
+        ghwcfg1 = <0x00000000>;
+        ghwcfg2 = <0x224dd930>;
+        ghwcfg4 = <0xd3f0a030>;
+        status = "okay";
+    };
+};

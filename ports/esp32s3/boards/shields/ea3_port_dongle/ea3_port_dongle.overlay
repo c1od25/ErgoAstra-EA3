@@ -1,0 +1,41 @@
+#include <dt-bindings/pinctrl/esp32s3-pinctrl.h>
+#include <zephyr/dt-bindings/gpio/gpio.h>
+#define LAB_STUDIO_TRANSFORM dongle_transform
+#include "../../../../../boards/shields/ea3_rf24_v1/layout_71.dtsi"
+
+/ {
+    chosen {
+        zmk,lab-rf24-radio = &nrf24l01;
+    };
+};
+
+&flash0 { reg = <0x0 DT_SIZE_M(16)>; };
+&psram0 { size = <DT_SIZE_M(8)>; status = "okay"; };
+&trng0 { status = "okay"; };
+/* UART0 is independent of GPIO19/20 USB OTG. */
+&uart0 { status = "okay"; };
+&usb_serial { status = "disabled"; };
+&spi3 { status = "disabled"; };
+&spi2 {
+    status = "okay";
+    #address-cells = <1>;
+    #size-cells = <0>;
+    /delete-property/ cs-gpios;
+    pinctrl-0 = <&port_rf_pins>;
+    pinctrl-names = "default";
+    nrf24l01: nrf24l01@0 {
+        compatible = "lab,nrf24l01";
+        reg = <0>;
+        spi-max-frequency = <8000000>;
+        ce-gpios = <&gpio0 9 GPIO_ACTIVE_HIGH>;
+        csn-gpios = <&gpio0 10 GPIO_ACTIVE_HIGH>;
+        irq-gpios = <&gpio0 14 GPIO_ACTIVE_LOW>;
+        address = [E3 51 2B 3C 4D];
+    };
+};
+&pinctrl {
+    port_rf_pins: port_rf_pins {
+        group1 { pinmux = <SPIM2_SCLK_GPIO12>, <SPIM2_MOSI_GPIO11>; };
+        group2 { pinmux = <SPIM2_MISO_GPIO13>; input-enable; };
+    };
+};

@@ -1,0 +1,56 @@
+menu "EA3 configuration drivers"
+
+rsource "studio/Kconfig"
+
+config LAB_SHARED_INPUTS
+    bool "EA3 shared TCA9555 input samples"
+    depends on GPIO && GPIO_PCA_SERIES && DT_HAS_LAB_SHARED_INPUTS_ENABLED
+    help
+      Fresh auxiliary key scans update a raw input-port snapshot. Bluetooth
+      controls and the mode selector may reuse it for at most 2 ms, falling
+      back to a physical read if stale. Output LEDs remain on the real GPIO.
+
+config LAB_INPUT_INTERRUPTS
+    bool "EA3 TCA9555 interrupt wakeup and activity polling"
+    depends on LAB_SHARED_INPUTS && !GPIO_PCA_SERIES_INTERRUPT
+    help
+      The shared input controller owns the native INT GPIO and observes every
+      physical port read, including reads which clear INT. It notifies kscan
+      and controls from the system workqueue. A periodic check complements IRQ
+      wakeup; keys scan at 1 ms while active and controls retain their debounce.
+
+config LAB_MODE_SELECT
+    bool "EA3 three-position mode selector"
+    default n
+    depends on ZMK_TRIMODE_STANDALONE_HALF && SETTINGS && LAB_SHARED_INPUTS
+
+config LAB_INPUT_WATCHDOG_MS
+    int "TCA9555 input fallback sampling interval (ms)"
+    depends on LAB_INPUT_INTERRUPTS
+    range 1 1000
+    default 1000
+    help
+      Bounds detection delay when the physical INT edge is missed. A shorter
+      interval costs more idle I2C reads; active key debounce remains 1 ms.
+
+config LAB_TCA_LEDS_ACTIVITY
+    bool "Show activity on the TCA9555 single-color LEDs"
+    depends on LAB_BT_CONTROLS
+    help
+      Light green while active and blue during shallow sleep. In wired layer
+      sync, red stays on while ready and flashes on new peer state.
+      Bluetooth commands and status bookkeeping continue independently.
+
+config LAB_BT_CONTROLS
+    bool "EA3 BSW2 host Bluetooth controls and LEDs"
+    depends on DT_HAS_LAB_BT_CONTROLS_ENABLED && ZMK_SPLIT_BLE_AUX_CONTROL && SETTINGS && LAB_SHARED_INPUTS
+
+config ZMK_USB_HID_ASYNC_QUEUE
+    bool "EA3 dongle asynchronous USB HID report queue"
+    depends on ZMK_USB && ZMK_SPLIT_ROLE_CENTRAL
+    help
+      Queue complete HID reports before writing the USB interrupt endpoint.
+      This keeps the RF24 receive path from waiting on a busy USB host. The
+      queue is enabled only by the EA3 dongle production configuration.
+
+endmenu

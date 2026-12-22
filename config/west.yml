@@ -1,0 +1,11 @@
+manifest:
+  projects:
+    - name: zmk
+      url: https://github.com/c1od25/zmk
+      revision: ba0a116021418f2bb33be05d67c8152706ea2fea
+      import: app/west.yml
+    - name: ErgoAstra-Modules
+      url: https://github.com/c1od25/ErgoAstra-Modules
+      revision: 6a18ade1721ab96900691b3de3b9d73c7f9ea33c
+  self:
+    path: ErgoAstra-EA3

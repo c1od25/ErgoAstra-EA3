@@ -1,0 +1,179 @@
+#include <dt-bindings/led/led.h>
+#include <dt-bindings/pinctrl/nrf-pinctrl.h>
+
+#define LAB_STUDIO_TRANSFORM lab_transform
+#include "layout_71.dtsi"
+
+/ {
+    chosen {
+        zmk,kscan = &lab_kscan;
+        zmk,lab-rf24-radio = &lab_nrf24;
+    };
+
+    lab_matrix: lab_matrix {
+        compatible = "zmk,kscan-gpio-matrix";
+        /* Match the EA1 hardware's col2row input pull-downs so idle rows do
+         * not float when all columns are driven active for IRQ wakeup. */
+        row-gpios = <&gpio1 15 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>,
+                     <&gpio1 13 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>,
+                     <&gpio1 11 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>,
+                     <&gpio0 10 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>,
+                     <&gpio0 9 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>;
+        col-gpios = <&lab_595_gpio 7 GPIO_ACTIVE_HIGH>, <&lab_595_gpio 6 GPIO_ACTIVE_HIGH>, <&lab_595_gpio 5 GPIO_ACTIVE_HIGH>, <&lab_595_gpio 4 GPIO_ACTIVE_HIGH>, <&lab_595_gpio 3 GPIO_ACTIVE_HIGH>, <&lab_595_gpio 2 GPIO_ACTIVE_HIGH>, <&lab_595_gpio 1 GPIO_ACTIVE_HIGH>, <&lab_595_gpio 0 GPIO_ACTIVE_HIGH>;
+        diode-direction = "col2row";
+        /* IRQ wakeup when idle; 1 ms scans with 3/5 ms debounce while active.
+         * poll-period-ms is retained for the explicit polling fallback. */
+        poll-period-ms = <2>;
+        debounce-scan-period-ms = <1>;
+        debounce-press-ms = <3>;
+        debounce-release-ms = <5>;
+    };
+
+    lab_aux: lab_aux {
+        compatible = "zmk,kscan-gpio-direct";
+        input-gpios = <&lab_inputs 13 GPIO_ACTIVE_LOW>, <&lab_inputs 14 GPIO_ACTIVE_LOW>;
+        poll-period-ms = <2>;
+        debounce-scan-period-ms = <1>;
+        debounce-press-ms = <3>;
+        debounce-release-ms = <5>;
+    };
+
+    lab_mode_select: lab_mode_select {
+        compatible = "lab,mode-select";
+        mode-gpios = <&lab_inputs 4 GPIO_ACTIVE_LOW>,
+                     <&lab_inputs 3 GPIO_ACTIVE_LOW>,
+                     <&lab_inputs 2 GPIO_ACTIVE_LOW>;
+        /* Three samples 5 ms apart confirm the final detent in about 10 ms. */
+        poll-period-ms = <5>;
+    };
+
+    lab_bt_controls: bluetooth_controls {
+        compatible = "lab,bt-controls";
+        button-gpios = <&lab_inputs 14 GPIO_ACTIVE_LOW>;
+    };
+
+    lab_inputs: shared_inputs {
+        compatible = "lab,shared-inputs";
+        input-port = <&lab_tca9555>;
+        gpio-controller;
+        #gpio-cells = <2>;
+        ngpios = <16>;
+        cache-max-age-us = <2000>;
+        irq-gpios = <&gpio0 2 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+    };
+
+    lab_kscan: kscan {
+        compatible = "zmk,kscan-composite";
+        rows = <6>;
+        columns = <8>;
+        matrix { kscan = <&lab_matrix>; };
+        aux { kscan = <&lab_aux>; row-offset = <5>; };
+    };
+
+    status_leds {
+        compatible = "gpio-leds";
+        lab_blue: blue { gpios = <&lab_tca9555 15 GPIO_ACTIVE_LOW>; };
+    };
+
+};
+
+/* WS2812C-2020-V6: use I2S DMA at 3.2 MHz, four clocks per LED bit.
+ * 0=312.5ns high/937.5ns low; 1=625ns high/625ns low.
+ * nRF52 also requires SCK/LRCK to be assigned to real pins. Reserve the
+ * schematic's unconnected P1.01/P1.02; no external clock wires are needed.
+ * SDOUT/DIN stays on P0.31. */
+&i2s0 {
+    status = "okay";
+    #address-cells = <1>;
+    #size-cells = <0>;
+    pinctrl-0 = <&lab_rgb_default>;
+    pinctrl-1 = <&lab_rgb_sleep>;
+    pinctrl-names = "default", "sleep";
+    lab_rgb: led-strip@0 {
+        compatible = "worldsemi,ws2812-i2s";
+        reg = <0>;
+        lrck-period = <10>;
+        nibble-zero = <0x8>;
+        nibble-one = <0xc>;
+        chain-length = <1>;
+        color-mapping = <LED_COLOR_ID_GREEN LED_COLOR_ID_RED LED_COLOR_ID_BLUE>;
+        reset-delay = <300>;
+    };
+};
+
+&pro_micro_i2c {
+    status = "okay";
+    pinctrl-0 = <&lab_i2c_default>;
+    pinctrl-1 = <&lab_i2c_sleep>;
+    pinctrl-names = "default", "sleep";
+    lab_tca9555: gpio@20 {
+        compatible = "nxp,pca9555";
+        reg = <0x20>;
+        gpio-controller;
+        #gpio-cells = <2>;
+        ngpios = <16>;
+        int-gpios = <&gpio0 2 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+    };
+};
+
+&spi3 {
+    status = "okay";
+    #address-cells = <1>;
+    #size-cells = <0>;
+    cs-gpios = <&gpio0 29 GPIO_ACTIVE_LOW>;
+    pinctrl-0 = <&lab_spi3_default>;
+    pinctrl-1 = <&lab_spi3_sleep>;
+    pinctrl-names = "default", "sleep";
+    lab_595_gpio: gpio@0 {
+        compatible = "zmk,gpio-595";
+        reg = <0>;
+        spi-max-frequency = <1000000>;
+        gpio-controller;
+        #gpio-cells = <2>;
+        ngpios = <8>;
+    };
+};
+
+&spi2 {
+    status = "okay";
+    #address-cells = <1>;
+    #size-cells = <0>;
+    pinctrl-0 = <&lab_rf_spi_default>;
+    pinctrl-1 = <&lab_rf_spi_sleep>;
+    pinctrl-names = "default", "sleep";
+    lab_nrf24: nrf24l01@0 {
+        compatible = "lab,nrf24l01";
+        reg = <0>;
+        spi-max-frequency = <8000000>;
+        ce-gpios = <&gpio1 6 GPIO_ACTIVE_HIGH>;
+        csn-gpios = <&gpio0 11 GPIO_ACTIVE_HIGH>;
+        irq-gpios = <&gpio1 4 GPIO_ACTIVE_LOW>;
+        address = [E3 51 2B 3C 4D];
+    };
+};
+
+&pro_micro_serial { status = "disabled"; };
+
+&pinctrl {
+    lab_rgb_default: lab_rgb_default {
+        group1 {
+            psels = <NRF_PSEL(I2S_SCK_M, 1, 1)>,
+                    <NRF_PSEL(I2S_LRCK_M, 1, 2)>,
+                    <NRF_PSEL(I2S_SDOUT, 0, 31)>;
+        };
+    };
+    lab_rgb_sleep: lab_rgb_sleep {
+        group1 {
+            psels = <NRF_PSEL(I2S_SCK_M, 1, 1)>,
+                    <NRF_PSEL(I2S_LRCK_M, 1, 2)>,
+                    <NRF_PSEL(I2S_SDOUT, 0, 31)>;
+            low-power-enable;
+        };
+    };
+    lab_i2c_default: lab_i2c_default { group1 { psels = <NRF_PSEL(TWIM_SCL, 0, 8)>, <NRF_PSEL(TWIM_SDA, 0, 6)>; }; };
+    lab_i2c_sleep: lab_i2c_sleep { group1 { psels = <NRF_PSEL(TWIM_SCL, 0, 8)>, <NRF_PSEL(TWIM_SDA, 0, 6)>; low-power-enable; }; };
+    lab_spi3_default: lab_spi3_default { group1 { psels = <NRF_PSEL(SPIM_SCK, 0, 24)>, <NRF_PSEL(SPIM_MOSI, 1, 0)>; }; };
+    lab_spi3_sleep: lab_spi3_sleep { group1 { psels = <NRF_PSEL(SPIM_SCK, 0, 24)>, <NRF_PSEL(SPIM_MOSI, 1, 0)>; low-power-enable; }; };
+    lab_rf_spi_default: lab_rf_spi_default { group1 { psels = <NRF_PSEL(SPIM_SCK, 0, 22)>, <NRF_PSEL(SPIM_MOSI, 0, 20)>, <NRF_PSEL(SPIM_MISO, 0, 17)>; }; };
+    lab_rf_spi_sleep: lab_rf_spi_sleep { group1 { psels = <NRF_PSEL(SPIM_SCK, 0, 22)>, <NRF_PSEL(SPIM_MOSI, 0, 20)>, <NRF_PSEL(SPIM_MISO, 0, 17)>; low-power-enable; }; };
+};

@@ -1,0 +1,10 @@
+#include "ea3_rf24_v1.dtsi"
+
+&lab_transform {
+    col-offset = <8>;
+};
+
+&lab_bt_controls {
+    profile-led-gpios = <&lab_tca9555 0 GPIO_ACTIVE_LOW>;
+    clear-led-gpios = <&lab_tca9555 1 GPIO_ACTIVE_LOW>;
+};
