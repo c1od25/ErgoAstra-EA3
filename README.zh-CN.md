@@ -11,6 +11,8 @@
 
 EA3 的两个 nRF52840 半区使用外置 nRF24L01 无线芯片，接收器使用 ESP32-S3。两半与接收器共用一套 71 键位布局。
 
+**PCB 设计文件：** EA3 的可编辑 PCB 设计源文件目前尚未公开，待设计完善后将予以公开。
+
 ## 源码导读
 
 - [默认键图](boards/shields/ea3_rf24_v1/ea3_rf24_v1.keymap)和[物理位置](boards/shields/ea3_rf24_v1/layout_71.dtsi)。更改引脚前请核对左右两侧的设备树覆盖文件。
