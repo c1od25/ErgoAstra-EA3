@@ -1,0 +1,7 @@
+description: PWM backlight managed exclusively by the EA3 RP display queue
+compatible: "lab,rp-backlight"
+include: base.yaml
+properties:
+  pwms:
+    type: phandle-array
+    required: true

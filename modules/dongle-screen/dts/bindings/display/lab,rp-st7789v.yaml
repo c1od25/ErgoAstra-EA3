@@ -1,0 +1,31 @@
+description: |
+  EA3 ST7789V panel on an exclusively assigned RP SPI bus. RGB565 bytes
+  must be sent most significant byte first. Initialization is deferred
+  until the EA3 display work queue starts; reset and CS use logical GPIOs.
+compatible: "lab,rp-st7789v"
+include: [spi-device.yaml, display-controller.yaml]
+properties:
+  dc-gpios:
+    type: phandle-array
+    required: true
+  reset-gpios:
+    type: phandle-array
+    required: true
+  cs-gpios:
+    type: phandle-array
+    required: true
+    description: Manual panel CS, active low; do not also assign SPI controller CS.
+  x-offset:
+    type: int
+    default: 0
+  y-offset:
+    type: int
+    default: 0
+  madctl:
+    type: int
+    default: 0
+    description: Base MADCTL color order and scan bits; orientation replaces bits 5-7.
+  init-sequence:
+    type: uint8-array
+    required: true
+    description: Command, parameter count, parameter bytes, repeated (no delay opcodes).

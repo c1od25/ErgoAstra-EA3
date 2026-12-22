@@ -1,0 +1,22 @@
+menu "EA3 Screen"
+
+config LAB_SCREEN_PRESET_STANDARD
+    bool "EA3 Screen standard preset"
+    depends on ZMK_DISPLAY && (SHIELD_DONGLE_SCREEN || SHIELD_EA3_RP_SCREEN)
+    default n
+    help
+      Use the EA3 portrait status UI with the scanner widget. Explicit
+      DONGLE_SCREEN_* settings override preset defaults. Panel wiring,
+      display buffers and runtime settings remain backend-specific.
+      This option does not enable display or select a shield.
+
+# Shared values are consumed where each shield defines its public symbols.
+config LAB_SCREEN_PRESET_HORIZONTAL
+    bool
+    default n
+
+config LAB_SCREEN_PRESET_SCANNER_ACTIVE
+    bool
+    default y if LAB_SCREEN_PRESET_STANDARD
+
+endmenu

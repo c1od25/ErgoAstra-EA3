@@ -1,0 +1,11 @@
+if(CONFIG_SHIELD_DONGLE_SCREEN)
+  zephyr_library()
+  zephyr_library_sources(${ZEPHYR_BASE}/misc/empty_file.c)
+  zephyr_library_include_directories(${ZEPHYR_LVGL_MODULE_DIR})
+  zephyr_library_include_directories(${ZEPHYR_BASE}/lib/gui/lvgl/)
+  zephyr_library_include_directories(${ZEPHYR_BASE}/drivers)
+  zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
+  # UI sources live at the module root so the RP backend can share them.
+  zephyr_library_include_directories(../../../ui/include)
+  include(${CMAKE_CURRENT_LIST_DIR}/../../../ui/sources.cmake)
+endif()

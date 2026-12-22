@@ -1,0 +1,356 @@
+--- a/drivers/usb/device/usb_dc_dw.c
++++ b/drivers/usb/device/usb_dc_dw.c
+@@ -26,7 +26,9 @@
+ #include <zephyr/usb/usb_device.h>
+ 
+ #include <usb_dwc2_hw.h>
++#if !defined(CONFIG_LAB_ESP32S3_USB_PATCH)
+ #include "usb_dc_dw_stm32.h"
++#endif
+ 
+ #include <zephyr/logging/log.h>
+ LOG_MODULE_REGISTER(usb_dc_dw, CONFIG_USB_DRIVER_LOG_LEVEL);
+@@ -175,7 +177,11 @@
+ 										\
+ 	static struct usb_dw_ctrl_prv usb_dw_ctrl_##n;
+ 
++#if defined(CONFIG_LAB_ESP32S3_USB_PATCH)
++#include "usb_dc_dw_lab_esp32s3.h"
++#else
+ USB_DW_DEVICE_DEFINE(0)
++#endif
+ 
+ #define usb_dw_ctrl usb_dw_ctrl_0
+ #define usb_dw_cfg usb_dw_cfg_0
+@@ -335,7 +341,12 @@
+ 	 * for the endpoint.  This just picks the next available one.
+ 	 */
+ 	if (ep_idx != 0) {
++		#if defined(CONFIG_LAB_ESP32S3_USB_PATCH)
++		/* Stable assignment across SET_CONFIGURATION and bus resets. */
++		fifo = ep_idx;
++#else
+ 		fifo = ++usb_dw_ctrl.n_tx_fifos;
++#endif
+ 		if (fifo >= usb_dw_num_dev_eps()) {
+ 			return -EINVAL;
+ 		}
+@@ -480,3 +491,18 @@
++#if defined(CONFIG_LAB_ESP32S3_USB_PATCH)
++	if ((base->in_ep[ep_idx].diepctl & USB_DWC2_DEPCTL_EPTYPE_MASK) ==
++	    (USB_DWC2_DEPCTL_EPTYPE_INTERRUPT << USB_DWC2_DEPCTL_EPTYPE_POS)) {
++		/* Serialize re-submission with an outstanding transfer or its ISR. */
++		key = irq_lock();
++		avail_space = usb_dw_tx_fifo_avail(ep_idx);
++		if (!avail_space || avail_space != usb_dw_ctrl.in_ep_ctrl[ep_idx].fifo_size ||
++		    (base->in_ep[ep_idx].diepctl & (USB_DWC2_DEPCTL_EPENA | USB_DWC2_DEPCTL_STALL)) ||
++		    (base->in_ep[ep_idx].diepint & USB_DWC2_DIEPINT_XFERCOMPL)) {
++			irq_unlock(key);
++			return -EBUSY;
++		}
++		goto fifo_ready;
++	}
++#endif
+ 	/* Wait for FIFO space available */
+ 	do {
+ 		avail_space = usb_dw_tx_fifo_avail(ep_idx);
+@@ -490,2 +516,5 @@
+ 	key = irq_lock();
++#if defined(CONFIG_LAB_ESP32S3_USB_PATCH)
++fifo_ready:
++#endif
+
+@@ -601,12 +630,40 @@
+ 		return ret;
+ 	}
+ 
++#if defined(CONFIG_LAB_ESP32S3_USB_PATCH)
++	/* Internal FS PHY, 48 MHz; no ULPI, UTMI HS or DMA. */
++	base->gusbcfg |= USB_DWC2_GUSBCFG_PHYSEL_USB11;
++	base->pcgcctl = 0;
++	/*
++	 * usb_dw_reset() soft-resets the core, which returns the FIFO sizing
++	 * registers and GDFIFOCFG to their power-on values. Zephyr 4.1 relies
++	 * on the SoC having programmed them before the driver runs; that holds
++	 * for the STM32 targets it was written for but not here. Program them
++	 * after the reset and before any endpoint is enabled.
++	 */
++	ret = lab_usb_fifo_init(base);
++	if (ret) {
++		LOG_ERR("EA3 USB FIFO programming failed (%d)", ret);
++		return ret;
++	}
++#endif
++
+ 	/*
+ 	 * Force device mode as we do no support other roles or role changes.
+ 	 * Wait 25ms for the change to take effect.
+ 	 */
+ 	base->gusbcfg |= USB_DWC2_GUSBCFG_FORCEDEVMODE;
++#if defined(CONFIG_LAB_ESP32S3_USB_PATCH)
++	/*
++	 * usb_enable() calls usb_dc_attach() while holding usb_enable_lock, so a
++	 * sleeping wait here trips "Context switching while holding lock" in
++	 * kswap.h. Busy-wait instead: the delay is short and this context may not
++	 * yield.
++	 */
++	k_busy_wait(25000);
++#else
+ 	k_msleep(25);
++#endif
+ 
+ #ifdef CONFIG_USB_DW_USB_2_0
+ 	/* set the PHY interface to be 16-bit UTMI */
+@@ -677,7 +716,12 @@
+ 	struct usb_dwc2_reg *const base = usb_dw_cfg.base;
+ 	uint32_t speed;
+ 
+-	speed = (base->dsts & ~USB_DWC2_DSTS_ENUMSPD_MASK) >>
++	speed = (base->dsts &
++#if defined(CONFIG_LAB_ESP32S3_USB_PATCH)
++		 USB_DWC2_DSTS_ENUMSPD_MASK) >>
++#else
++		 ~USB_DWC2_DSTS_ENUMSPD_MASK) >>
++#endif
+ 	    USB_DWC2_DSTS_ENUMSPD_POS;
+ 
+ 	LOG_DBG("USB ENUM DONE event, %s speed detected",
+@@ -709,6 +753,16 @@
+ 	LOG_DBG("USB OUT EP%u: RX_FLVL status %u, size %u",
+ 		ep_idx, status, xfer_size);
+ 
++#if defined(CONFIG_LAB_ESP32S3_USB_PATCH)
++	if (ep_idx >= USB_DW_OUT_EP_NUM) {
++		/* Drain the FIFO so malformed/unconfigured traffic cannot wedge RX. */
++		for (uint32_t i = 0; i < DIV_ROUND_UP(xfer_size, 4); ++i) {
++			(void)*(volatile uint32_t *)((uintptr_t)base + 0x1000);
++		}
++		return;
++	}
++#endif
++
+ 	usb_dw_ctrl.out_ep_ctrl[ep_idx].data_len = xfer_size;
+ 	ep_cb = usb_dw_ctrl.out_ep_ctrl[ep_idx].cb;
+ 
+@@ -900,7 +954,11 @@
+ 		return 0;
+ 	}
+ 
++	#if defined(CONFIG_LAB_ESP32S3_USB_PATCH)
++	esp_intr_disable(lab_usb_irq);
++#else
+ 	irq_disable(DT_INST_IRQN(0));
++#endif
+ 
+ 	/* Enable soft disconnect */
+ 	base->dctl |= USB_DWC2_DCTL_SFTDISCON;
+--- /dev/null
++++ b/drivers/usb/device/usb_dc_dw_lab_esp32s3.h
+@@ -0,0 +1,207 @@
++/* SPDX-License-Identifier: Apache-2.0
++ * EA3 ESP32-S3-only adaptation of Zephyr 4.1's legacy DWC2 device driver.
++ * PHY routing follows upstream Zephyr PR #85600 (Apache-2.0).
++ */
++#ifndef LAB_USB_DC_DW_ESP32S3_H
++#define LAB_USB_DC_DW_ESP32S3_H
++
++#include <zephyr/drivers/clock_control.h>
++#include <zephyr/drivers/interrupt_controller/intc_esp32.h>
++#include <zephyr/sys/printk.h>
++#include <hal/usb_wrap_ll.h>
++#include <esp_rom_gpio.h>
++#include <hal/gpio_ll.h>
++#include <soc/usb_pins.h>
++#include <soc/gpio_sig_map.h>
++
++BUILD_ASSERT(IS_ENABLED(CONFIG_SOC_ESP32S3), "EA3 USB patch is ESP32-S3 only");
++BUILD_ASSERT(!IS_ENABLED(CONFIG_USB_DW_USB_2_0), "Internal PHY is full-speed only");
++BUILD_ASSERT(DT_NUM_INST_STATUS_OKAY(DT_DRV_COMPAT) == 1, "Single controller only");
++
++static struct intr_handle_data_t *lab_usb_irq;
++
++static void lab_usb_isr(void *arg)
++{
++	usb_dw_isr_handler(arg);
++}
++
++static int lab_usb_clock_phy_enable(void)
++{
++	const struct device *clk = DEVICE_DT_GET(DT_INST_CLOCKS_CTLR(0));
++	int ret;
++
++	if (!device_is_ready(clk)) {
++		return -ENODEV;
++	}
++	ret = clock_control_on(clk, (clock_control_subsys_t)DT_INST_CLOCKS_CELL(0, offset));
++	if (ret && ret != -EALREADY) {
++		return ret;
++	}
++
++	/* Take the shared internal PHY from USB Serial/JTAG for USB OTG. */
++	usb_wrap_ll_enable_bus_clock(true);
++	usb_wrap_ll_phy_enable_external(&USB_WRAP, false);
++	usb_wrap_ll_phy_enable_pad(&USB_WRAP, true);
++	usb_wrap_ll_phy_disable_pull_override(&USB_WRAP);
++	usb_wrap_ll_phy_enable_pin_exchg(&USB_WRAP, false);
++	esp_rom_gpio_connect_in_signal(GPIO_MATRIX_CONST_ONE_INPUT, USB_OTG_IDDIG_IN_IDX, false);
++	esp_rom_gpio_connect_in_signal(GPIO_MATRIX_CONST_ONE_INPUT, USB_SRP_BVALID_IN_IDX, false);
++	esp_rom_gpio_connect_in_signal(GPIO_MATRIX_CONST_ONE_INPUT, USB_OTG_VBUSVALID_IN_IDX, false);
++	esp_rom_gpio_connect_in_signal(GPIO_MATRIX_CONST_ZERO_INPUT, USB_OTG_AVALID_IN_IDX, false);
++	gpio_ll_set_drive_capability(&GPIO, USBPHY_DM_NUM, GPIO_DRIVE_CAP_3);
++	gpio_ll_set_drive_capability(&GPIO, USBPHY_DP_NUM, GPIO_DRIVE_CAP_3);
++
++	/* ESP interrupt sources are not CPU IRQ numbers. Allocate via its mux. */
++	if (lab_usb_irq == NULL) {
++		ret = esp_intr_alloc(DT_INST_IRQN(0),
++			ESP_INTR_FLAG_INTRDISABLED | ESP_PRIO_TO_FLAGS(DT_INST_IRQ(0, priority)),
++			lab_usb_isr, NULL, &lab_usb_irq);
++		if (ret) {
++			return ret;
++		}
++	}
++	return 0;
++}
++
++static void lab_usb_irq_enable(const struct device *dev)
++{
++	ARG_UNUSED(dev);
++	esp_intr_enable(lab_usb_irq);
++}
++
++/*
++ * ESP32-S2/S3 expose 256 32-bit FIFO words. TinyUSB's DWC2 port hardcodes
++ * this value (dwc2_esp32.h: otg_dfifo_depth = 256) rather than reading
++ * GHWCFG3.DFIFODEPTH, because not every DWC2 instance implements that field
++ * with a usable value. Rejecting the controller when that field reads small
++ * is how the previous revision turned a chip-specific detail into a silent
++ * attach failure.
++ */
++#define LAB_USB_DFIFO_DEPTH		256U
++#define LAB_USB_RX_FIFO_WORDS		64U
++#define LAB_USB_IN_FIFO_WORDS		16U
++/* Non-periodic TX FIFO carries control-IN data only. */
++#define LAB_USB_NPTX_FIFO_WORDS		16U
++/* GDFIFOCFG.EPINFOBASE must leave room for one device-info entry per EP. */
++#define LAB_USB_EPINFO_WORDS		(4U * USB_DW_IN_EP_NUM)
++#define LAB_USB_EPINFO_BASE		(LAB_USB_DFIFO_DEPTH - LAB_USB_EPINFO_WORDS)
++
++/*
++ * Device-mode FIFO layout, programmed once per enumeration-capable init:
++ *
++ *   [0 .. 64)                     RX FIFO
++ *   [64 .. 80)                    EP0 IN
++ *   [80 + 16*(n-1) .. )           IN endpoint n (n = 1 .. IN_EP_NUM-1)
++ *   [EPINFO_BASE .. 256)          endpoint info block
++ *
++ * IN endpoint n uses FIFO n (the stable "fifo = ep_idx" assignment in
++ * usb_dw_ep_enable), so DIEPTXF[n-1] must describe the FIFO that endpoint
++ * reads. The allocation is written and verified in two passes so the host
++ * model can prove that a dropped write is reported rather than ignored.
++ */
++static int lab_usb_fifo_program(struct usb_dwc2_reg *base)
++{
++	const uint32_t need = LAB_USB_RX_FIFO_WORDS + LAB_USB_NPTX_FIFO_WORDS +
++		LAB_USB_IN_FIFO_WORDS * (USB_DW_IN_EP_NUM - 1U) + LAB_USB_EPINFO_WORDS;
++	uint32_t start;
++
++	if (need > LAB_USB_DFIFO_DEPTH) {
++		return -ENOMEM;
++	}
++
++	/* printk, not LOG_INF: this runs under usb_enable_lock, so it must not
++	 * depend on the deferred logging thread (which may not be running yet).
++	 */
++	printk("EA3USB cfg2=0x%08x cfg3=0x%08x cfg4=0x%08x need=%u/256\n",
++	       base->ghwcfg2, base->ghwcfg3, base->ghwcfg4, need);
++
++	/* The global config must land before the sizing registers. */
++	base->gdfifocfg = (LAB_USB_EPINFO_BASE << 16) | LAB_USB_EPINFO_BASE;
++
++	base->grxfsiz = LAB_USB_RX_FIFO_WORDS;
++	start = LAB_USB_RX_FIFO_WORDS;
++
++	base->gnptxfsiz = ((LAB_USB_NPTX_FIFO_WORDS << 16) | start);
++	start += LAB_USB_NPTX_FIFO_WORDS;
++
++	for (unsigned int i = 0; i < USB_DW_IN_EP_NUM - 1U; ++i) {
++		base->dieptxf[i] = ((LAB_USB_IN_FIFO_WORDS << 16) | start);
++		start += LAB_USB_IN_FIFO_WORDS;
++	}
++
++	/* Flush the pre-reset ROM/leftover FIFO contents with bounded waits. */
++	base->grstctl = USB_DWC2_GRSTCTL_RXFFLSH | USB_DWC2_GRSTCTL_TXFFLSH |
++		(0x10U << USB_DWC2_GRSTCTL_TXFNUM_POS);
++	for (unsigned int i = 0; i < USB_DW_CORE_RST_TIMEOUT_US; ++i) {
++		if (!(base->grstctl & (USB_DWC2_GRSTCTL_RXFFLSH | USB_DWC2_GRSTCTL_TXFFLSH))) {
++			return 0;
++		}
++		k_busy_wait(1);
++	}
++	return -ETIMEDOUT;
++}
++
++static int lab_usb_fifo_verify(struct usb_dwc2_reg *base)
++{
++	uint32_t gdfifocfg = base->gdfifocfg;
++	int ret = 0;
++
++	if (base->grxfsiz != LAB_USB_RX_FIFO_WORDS) {
++		ret = -EIO;
++	} else if (((gdfifocfg >> 16) & 0xFFFFU) != LAB_USB_EPINFO_BASE ||
++		   (gdfifocfg & 0xFFFFU) != LAB_USB_EPINFO_BASE) {
++		ret = -EIO;
++	} else if ((base->gnptxfsiz & 0xFFFFU) != LAB_USB_RX_FIFO_WORDS ||
++		   ((base->gnptxfsiz >> 16) & 0xFFFFU) != LAB_USB_NPTX_FIFO_WORDS) {
++		ret = -EIO;
++	}
++
++	printk("EA3USB dfifocfg=0x%08x rx=%u np=0x%08x in1=0x%08x %s\n",
++	       gdfifocfg, base->grxfsiz, base->gnptxfsiz, base->dieptxf[0],
++	       (ret == 0) ? "fifo=ok" : "fifo=rejected");
++
++	return ret;
++}
++
++static int lab_usb_fifo_init(struct usb_dwc2_reg *base)
++{
++	int ret = lab_usb_fifo_program(base);
++
++	if (ret) {
++		return ret;
++	}
++	return lab_usb_fifo_verify(base);
++}
++
++static const struct usb_dw_config usb_dw_cfg_0 = {
++	.base = (struct usb_dwc2_reg *)DT_INST_REG_ADDR(0),
++	.pcfg = NULL,
++	.irq_enable_func = lab_usb_irq_enable,
++	.clk_enable_func = lab_usb_clock_phy_enable,
++	.pwr_on_func = NULL,
++};
++static struct usb_dw_ctrl_prv usb_dw_ctrl_0;
++
++int usb_dc_wakeup_request(void)
++{
++	struct usb_dwc2_reg *base = usb_dw_cfg_0.base;
++
++	if (!usb_dw_ctrl_0.attached) {
++		return -ENODEV;
++	}
++	if (k_is_in_isr()) {
++		return -EWOULDBLOCK;
++	}
++	/* The USB stack checks host permission before calling this hook.
++	 * Wait for at least 5 ms of bus idle, then signal resume for 2 ms.
++	 */
++	k_msleep(6);
++	if (!(base->dsts & USB_DWC2_DSTS_SUSPSTS)) {
++		return -EALREADY;
++	}
++	base->dctl |= USB_DWC2_DCTL_RMTWKUPSIG;
++	k_msleep(2);
++	base->dctl &= ~USB_DWC2_DCTL_RMTWKUPSIG;
++	return 0;
++}
++#endif

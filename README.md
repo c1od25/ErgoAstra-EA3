@@ -18,11 +18,18 @@ EA3 pairs two nRF52840 halves with external nRF24L01 radios and an ESP32-S3 rece
 - [Default keymap](boards/shields/ea3_rf24_v1/ea3_rf24_v1.keymap) and [physical positions](boards/shields/ea3_rf24_v1/layout_71.dtsi). Check the left and right overlays before changing a pin.
 - [Input expander](src/inputs/lab_shared_inputs.c), [mode selector](src/lab_mode_select.c) and [indicators](src/indicators) share the half configuration in [config](config).
 - [Studio integration](studio) extends the receiver schema and provides the CDC transport.
-- [ESP32-S3 port](ports/esp32s3) includes the board definition, shield, display startup and TinyUF2 application descriptor. The board-specific USB and boot patches and the display module are separate dependencies outside this snapshot.
+- [ESP32-S3 port](ports/esp32s3) includes the board, USB and TinyUF2 startup patches and display runtime. The [screen module](modules/dongle-screen) adapts YADS.
 
 ## Scope and licensing
 
-Start with [config/west.yml](config/west.yml). It pins the public ZMK core and shared modules. The source supports keymap preprocessing; the full product build, private credentials and flashable images are excluded. Never mix radio profiles or commit a kit header.
+On x86-64 Linux or WSL2, follow [setup](https://github.com/c1od25/ErgoAstra/blob/main/DEVELOPMENT.md) for prerequisites. [The manifest](config/west.yml) pins ZMK and shared modules. Run from the repository root:
+
+```sh
+./scripts/build.sh --init-key
+./scripts/build.sh
+```
+
+Initialize once per new kit. Reuse its key for all three roles. Keep `build/images-*/{left,right,dongle}.uf2` and the key private. EA3 uses the GPL-2.0-only RF24 adapter. Retain the [YADS notice](modules/dongle-screen/LICENSE) and [font licenses](modules/dongle-screen/ui/src/fonts).
 
 Original work uses [MIT](LICENSE). Retain the [ZMK notice](ZMK-LICENSE) and file headers. Files marked [Apache-2.0](LICENSE-APACHE) retain that license. The modified [core schema](studio/proto/core.proto) derives from [ZMK Studio messages](https://github.com/zmkfirmware/zmk-studio-messages) under the [upstream MIT notice](STUDIO-MESSAGES-LICENSE).
 

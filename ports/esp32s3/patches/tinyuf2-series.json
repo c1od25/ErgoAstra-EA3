@@ -1,0 +1,9 @@
+{
+  "patch": "0003-esp32s3-tinyuf2-app.patch",
+  "input_files": {
+    "soc/espressif/common/loader.c": "455a30566cd84d2d9b478bdefb0870a8195af87dff577ff1c581ed2ac751d260",
+    "soc/espressif/common/CMakeLists.txt": "a4ceac58462e843a65fdde4b98e333a531c50234c9758a622fc056fa15808c5d",
+    "soc/espressif/esp32s3/default.ld": "e03fcd5a7959b4793e82fe5de8c4c2ff0a037477f79d7671dc214f44b5f92b06",
+    "soc/espressif/esp32s3/soc.c": "432d7904b4c9835dfb5be4a71a0f62e89c64c3eeaa50ca737a03d97b06297a51"
+  }
+}

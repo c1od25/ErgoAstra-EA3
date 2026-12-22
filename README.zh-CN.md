@@ -18,11 +18,18 @@ EA3 的两个 nRF52840 半区使用外置 nRF24L01 无线芯片，接收器使�
 - [默认键图](boards/shields/ea3_rf24_v1/ea3_rf24_v1.keymap)和[物理位置](boards/shields/ea3_rf24_v1/layout_71.dtsi)。更改引脚前请核对左右两侧的设备树覆盖文件。
 - [输入扩展器](src/inputs/lab_shared_inputs.c)、[模式选择器](src/lab_mode_select.c)和[指示灯](src/indicators)共用[半区配置](config)。
 - [Studio 集成](studio)扩展了接收器消息定义并提供 CDC 传输。
-- [ESP32-S3 移植](ports/esp32s3)包含板级定义、扩展板配置、显示启动逻辑与 TinyUF2 应用描述符。板级 USB 补丁、启动补丁和屏幕模块未随本次源码快照分发。
+- [ESP32-S3 移植](ports/esp32s3)包含板级定义、USB 与 TinyUF2 启动补丁及显示运行时。[屏幕模块](modules/dongle-screen)基于 YADS 改编。
 
 ## 公开范围与许可
 
-从 [config/west.yml](config/west.yml) 开始。清单固定了公开 ZMK 核心和共享模块版本。公开源码支持键图预处理，未包含完整产品构建、私有凭据或可刷写镜像。请勿混用无线配置或提交套件头文件。
+在 x86-64 Linux 或 WSL2 上按[环境指南](https://github.com/c1od25/ErgoAstra/blob/main/DEVELOPMENT.zh-CN.md)准备工具。[清单](config/west.yml)固定了 ZMK 和共享模块版本。在仓库根目录运行：
+
+```sh
+./scripts/build.sh --init-key
+./scripts/build.sh
+```
+
+每套新设备只初始化一次，三端共用同一密钥。请勿公开 `build/images-*/{left,right,dongle}.uf2` 或密钥。EA3 使用 GPL-2.0-only 的 RF24 适配层。请保留 [YADS 声明](modules/dongle-screen/LICENSE)和[字体许可](modules/dongle-screen/ui/src/fonts)。
 
 原创内容采用 [MIT](LICENSE) 许可。请保留 [ZMK 声明](ZMK-LICENSE)与文件头。标注 [Apache-2.0](LICENSE-APACHE) 的文件沿用该许可。修改后的[核心消息定义](studio/proto/core.proto)源自 [ZMK Studio 消息仓](https://github.com/zmkfirmware/zmk-studio-messages)，保留[上游 MIT 声明](STUDIO-MESSAGES-LICENSE)。
 

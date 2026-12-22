@@ -1,0 +1,257 @@
+--- a/soc/espressif/common/loader.c
++++ b/soc/espressif/common/loader.c
+@@ -112,20 +112,44 @@
+ 	/* Traverse segments to fix flash offset changes due to post-build processing */
+ #ifndef CONFIG_BOOTLOADER_MCUBOOT
+ 	esp_image_segment_header_t WORD_ALIGNED_ATTR segment_hdr;
++#ifdef CONFIG_LAB_ESP32S3_TINYUF2
++	size_t offset = FIXED_PARTITION_OFFSET(slot0_partition);
++#else
+ 	size_t offset = FIXED_PARTITION_OFFSET(boot_partition);
++#endif
+ 	bool checksum = false;
+ 	unsigned int segments = 0;
+ 	unsigned int ram_segments = 0;
++#ifdef CONFIG_LAB_ESP32S3_TINYUF2
++	bool found_drom = false;
++	bool found_irom = false;
++#endif
+ 
+ 	offset += sizeof(esp_image_header_t);
+ 
++#ifdef CONFIG_LAB_ESP32S3_TINYUF2
++	while (segments++ < bootloader_image_hdr.segment_count) {
++#else
+ 	while (segments++ < 16) {
++#endif
+ 
+ 		if (esp_rom_flash_read(offset, &segment_hdr,
+ 					      sizeof(esp_image_segment_header_t), true) != 0) {
+ 			ESP_EARLY_LOGE(TAG, "Failed to read segment header at %x", offset);
+ 			abort();
+ 		}
++
++#ifdef CONFIG_LAB_ESP32S3_TINYUF2
++		/* A stale/unmapped flash window can otherwise look like empty padding. */
++		if (segment_hdr.data_len == 0 || IS_NONE(segment_hdr.load_addr) ||
++		    segment_hdr.data_len > FIXED_PARTITION_SIZE(slot0_partition) ||
++		    offset + sizeof(segment_hdr) + segment_hdr.data_len >
++			FIXED_PARTITION_OFFSET(slot0_partition) +
++			FIXED_PARTITION_SIZE(slot0_partition)) {
++			ESP_EARLY_LOGE(TAG, "Invalid TinyUF2 segment at %x", offset);
++			abort();
++		}
++#endif
+ 
+ 		/* TODO: Find better end-of-segment detection */
+ 		if (IS_NONE(segment_hdr.load_addr)) {
+@@ -146,10 +170,16 @@
+ 		 * be invalidated by the elf2image and flash load offset
+ 		 */
+ 		if (segment_hdr.load_addr == map->drom_map_addr) {
++#ifdef CONFIG_LAB_ESP32S3_TINYUF2
++			found_drom = true;
++#endif
+ 			map->drom_flash_offset = offset + sizeof(esp_image_segment_header_t);
+ 			app_drom_start_align = map->drom_flash_offset & MMU_FLASH_MASK;
+ 		}
+ 		if (segment_hdr.load_addr == map->irom_map_addr) {
++#ifdef CONFIG_LAB_ESP32S3_TINYUF2
++			found_irom = true;
++#endif
+ 			map->irom_flash_offset = offset + sizeof(esp_image_segment_header_t);
+ 			app_irom_start_align = map->irom_flash_offset & MMU_FLASH_MASK;
+ 		}
+@@ -164,13 +194,31 @@
+ 			checksum = true;
+ 		}
+ 	}
++#ifdef CONFIG_LAB_ESP32S3_TINYUF2
++	if (!found_drom || !found_irom) {
++		ESP_EARLY_LOGE(TAG, "Missing TinyUF2 flash segments");
++		abort();
++	}
++#else
+ 	if (segments == 0 || segments == 16) {
+ 		ESP_EARLY_LOGE(TAG, "Error parsing segments");
+ 		abort();
+ 	}
+ 
++#endif
++
+ 	ESP_EARLY_LOGI(TAG, "Image with %d segments", segments - 1);
+ #endif /* !CONFIG_BOOTLOADER_MCUBOOT */
++
++#ifdef CONFIG_LAB_ESP32S3_TINYUF2
++	const uint32_t drom_mapped_size = map->drom_size +
++		(map->drom_map_addr - app_drom_vaddr_align);
++	const uint32_t irom_mapped_size = map->irom_size +
++		(map->irom_map_addr - app_irom_vaddr_align);
++#else
++	const uint32_t drom_mapped_size = map->drom_size;
++	const uint32_t irom_mapped_size = map->irom_size;
++#endif
+ 
+ #if CONFIG_SOC_SERIES_ESP32
+ 	Cache_Read_Disable(core);
+@@ -207,24 +255,24 @@
+ 	uint32_t actual_mapped_len = 0;
+ 
+ 	mmu_hal_map_region(core, MMU_TARGET_FLASH0, app_drom_vaddr_align, app_drom_start_align,
+-			   map->drom_size, &actual_mapped_len);
++			   drom_mapped_size, &actual_mapped_len);
+ 
+ 	mmu_hal_map_region(core, MMU_TARGET_FLASH0, app_irom_vaddr_align, app_irom_start_align,
+-			   map->irom_size, &actual_mapped_len);
++			   irom_mapped_size, &actual_mapped_len);
+ #endif /* CONFIG_SOC_SERIES_ESP32 */
+ 
+ 	/* ----------------------Enable corresponding buses---------------- */
+ 	cache_bus_mask_t bus_mask;
+ 
+-	bus_mask = cache_ll_l1_get_bus(core, app_drom_vaddr_align, map->drom_size);
++	bus_mask = cache_ll_l1_get_bus(core, app_drom_vaddr_align, drom_mapped_size);
+ 	cache_ll_l1_enable_bus(core, bus_mask);
+-	bus_mask = cache_ll_l1_get_bus(core, app_irom_vaddr_align, map->irom_size);
++	bus_mask = cache_ll_l1_get_bus(core, app_irom_vaddr_align, irom_mapped_size);
+ 	cache_ll_l1_enable_bus(core, bus_mask);
+ 
+ #if CONFIG_MP_MAX_NUM_CPUS > 1
+-	bus_mask = cache_ll_l1_get_bus(1, app_drom_vaddr_align, map->drom_size);
++	bus_mask = cache_ll_l1_get_bus(1, app_drom_vaddr_align, drom_mapped_size);
+ 	cache_ll_l1_enable_bus(1, bus_mask);
+-	bus_mask = cache_ll_l1_get_bus(1, app_irom_vaddr_align, map->irom_size);
++	bus_mask = cache_ll_l1_get_bus(1, app_irom_vaddr_align, irom_mapped_size);
+ 	cache_ll_l1_enable_bus(1, bus_mask);
+ #endif
+ 
+@@ -247,6 +295,38 @@
+ #endif
+ }
+ #endif /* !CONFIG_MCUBOOT */
++
++#ifdef CONFIG_LAB_ESP32S3_TINYUF2
++void IRAM_ATTR lab_tinyuf2_finish_boot(void)
++{
++	/* Match IDF startup: the bootloader's RTC WDT protects startup only.
++	 * Zephyr bypasses IDF do_core_init/app_main, so hand it over here.
++	 */
++	wdt_hal_context_t rtc_wdt_ctx = RWDT_HAL_CONTEXT_DEFAULT();
++	ESP_EARLY_LOGI(TAG, "TinyUF2 boot watchdog enabled=%d; handover to Zephyr",
++		       wdt_hal_is_enabled(&rtc_wdt_ctx));
++	wdt_hal_write_protect_disable(&rtc_wdt_ctx);
++	wdt_hal_disable(&rtc_wdt_ctx);
++	wdt_hal_write_protect_enable(&rtc_wdt_ctx);
++}
++
++void IRAM_ATTR lab_tinyuf2_remap(void)
++{
++	/* Init before the FIRST read: the HAL reader caches its flash window.
++	 * Clearing MMU afterwards leaves that cached window pointing at unmapped memory.
++	 */
++	cache_hal_init();
++	mmu_hal_init();
++	if (esp_rom_flash_read(FIXED_PARTITION_OFFSET(slot0_partition),
++			       &bootloader_image_hdr, sizeof(bootloader_image_hdr), true) != 0 ||
++	    bootloader_image_hdr.magic != ESP_IMAGE_HEADER_MAGIC ||
++	    bootloader_image_hdr.segment_count == 0 ||
++	    bootloader_image_hdr.segment_count > ESP_IMAGE_MAX_SEGMENTS) {
++		abort();
++	}
++	map_rom_segments(0, &map);
++}
++#endif
+ 
+ void __start(void)
+ {
+@@ -318,7 +398,10 @@
+ 	ESP_EARLY_LOGI(TAG, "libc heap size %d kB.", libc_heap_size / 1024);
+ 
+ 	__esp_platform_app_start();
+-#endif /* CONFIG_ESP_SIMPLE_BOOT || CONFIG_BOOTLOADER_MCUBOOT */
++#elif defined(CONFIG_LAB_ESP32S3_TINYUF2)
++	/* ESP-IDF/TinyUF2 already loaded RAM and mapped flash segments. */
++	__esp_platform_app_start();
++#endif /* application startup */
+ 
+ #if defined(CONFIG_MCUBOOT)
+ 	__esp_platform_mcuboot_start();
+--- a/soc/espressif/common/CMakeLists.txt
++++ b/soc/espressif/common/CMakeLists.txt
+@@ -18,14 +18,18 @@
+ 
+ message("-- Espressif HAL path: ${ESP_IDF_PATH}")
+ 
+-if(CONFIG_ESP_SIMPLE_BOOT OR CONFIG_MCUBOOT)
++if(CONFIG_ESP_SIMPLE_BOOT OR CONFIG_MCUBOOT OR CONFIG_LAB_ESP32S3_TINYUF2)
+   if(CONFIG_BUILD_OUTPUT_BIN)
+     set(ESPTOOL_PY ${ESP_IDF_PATH}/tools/esptool_py/esptool.py)
+     message("-- Use the esptool.py: ${ESPTOOL_PY}")
+ 
+     set(ELF2IMAGE_ARG "")
+-    if(NOT CONFIG_MCUBOOT)
++    if(CONFIG_ESP_SIMPLE_BOOT)
+       set(ELF2IMAGE_ARG "--ram-only-header")
++    elseif(CONFIG_LAB_ESP32S3_TINYUF2)
++      # PT_LOAD preserves gaps between iterable sections in one DROM region.
++      set(ELF2IMAGE_ARG "--esptool=${ESPTOOL_PY}")
++      set(ESPTOOL_PY ${ZMK_CONFIG}/../scripts/tinyuf2_elf2image.py)
+     endif()
+ 
+     set_property(GLOBAL APPEND PROPERTY extra_post_build_commands
+--- a/soc/espressif/esp32s3/default.ld
++++ b/soc/espressif/esp32s3/default.ld
+@@ -909,15 +909,27 @@
+   {
+     _flash_rodata_dummy_start = ABSOLUTE(.);
+     . += SIZEOF(.flash.text);
++#ifdef CONFIG_LAB_ESP32S3_TINYUF2
++    /* IDF requires app_desc at image offset 0x20 in the first DROM segment. */
++    . = ALIGN(0x10000) + 0x20;
++#else
+     . = ALIGN(CACHE_ALIGN);
++#endif
+   } GROUP_LINK_IN(RODATA_REGION)
+ 
+   _image_drom_start = LOADADDR(.flash.rodata);
+   _image_drom_size = LOADADDR(.flash.rodata_end) + SIZEOF(.flash.rodata_end) - _image_drom_start;
+   _image_drom_vaddr = ADDR(.flash.rodata);
+ 
++#ifdef CONFIG_LAB_ESP32S3_TINYUF2
++  .flash.rodata : ALIGN(4)
++#else
+   .flash.rodata : ALIGN(CACHE_ALIGN)
+-  {
++#endif
++  {
++#ifdef CONFIG_LAB_ESP32S3_TINYUF2
++    KEEP(*(.lab_app_desc))
++#endif
+     _image_rodata_start = ABSOLUTE(.);
+     _rodata_reserved_start = ABSOLUTE(.);  /* This is a symbol marking the flash.rodata start, this can be used for mmu driver to maintain virtual address */
+     _rodata_start = ABSOLUTE(.);
+--- a/soc/espressif/esp32s3/soc.c
++++ b/soc/espressif/esp32s3/soc.c
+@@ -44,6 +44,10 @@
+ 	 * Configure the mode of data : cache size, cache line size.
+ 	 */
+ 	esp_config_data_cache_mode();
++#ifdef CONFIG_LAB_ESP32S3_TINYUF2
++	extern void lab_tinyuf2_remap(void);
++	lab_tinyuf2_remap();
++#endif
+ 
+ 	/* Apply SoC patches */
+ 	esp_errata();
+@@ -64,6 +68,11 @@
+ 	if (err) {
+ 		printk("Failed to initialize PSRAM shared multi heap (%d)\n", err);
+ 	}
++#endif
++
++#ifdef CONFIG_LAB_ESP32S3_TINYUF2
++	extern void lab_tinyuf2_finish_boot(void);
++	lab_tinyuf2_finish_boot();
+ #endif
+ 
+ 	/* Start Zephyr */

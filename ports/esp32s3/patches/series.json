@@ -1,0 +1,11 @@
+{
+  "zephyr_head": "10ba6d0cb38bc3d258775d27982f707599320085",
+  "patch": "0001-esp32s3-legacy-usb.patch",
+  "input_files": {
+    "drivers/usb/device/usb_dc_dw.c": "627bb3592e05b919b459f22a1c6ea0ab08aa5c5bb68f57e47d02ff9146dfeb0e"
+  },
+  "hal_patch": "0002-esp32s3-rom-usb-symbols.patch",
+  "hal_input_files": {
+    "components/esp_rom/esp32s3/ld/esp32s3.rom.ld": "460242c0e572d29c29222eafba0ab490ee7ff3ffaa89ce084205a7369d271c32"
+  }
+}
