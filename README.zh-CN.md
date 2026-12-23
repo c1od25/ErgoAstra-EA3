@@ -5,10 +5,6 @@
 > [!IMPORTANT]
 > 本项目文档在 AI 模型的辅助下编写，尚未完成人工修改与校对。内容可能存在错误或遗漏，请仔细甄别，并在操作前核实关键信息。后续将逐步完成人工修改与校对。
 
-检查 EA3 构建版本、角色与屏幕预设。在仓库根目录运行 `./scripts/test.sh`，无需硬件。
-
-[主机测试](https://github.com/c1od25/ErgoAstra/blob/main/doc/TESTING.zh-CN.md) · [架构与依赖](https://github.com/c1od25/ErgoAstra/blob/main/doc/ARCHITECTURE.zh-CN.md) · [AI 辅助开发](https://github.com/c1od25/ErgoAstra/blob/main/doc/AI_DEVELOPMENT.zh-CN.md)
-
 > **射频性能：尚未验证射频性能是否符合预期。** 暂不对通信距离、时延、吞吐量或可靠性作出承诺。
 
 [贡献者环境搭建](https://github.com/c1od25/ErgoAstra/blob/main/doc/DEVELOPMENT.zh-CN.md) · [ZMK 核心改动](https://github.com/c1od25/zmk/blob/ergoastra/product/ERGOASTRA.zh-CN.md) · [共享模块](https://github.com/c1od25/ErgoAstra-Modules/blob/main/README.zh-CN.md)
@@ -17,7 +13,15 @@
 
 EA3 采用 71 键布局，左右半区均使用 nice!nano v2（nRF52840），支持 USB、低功耗蓝牙和 2.4 GHz 三种连接模式。接收器基于 ESP32-S3，配备显示屏，界面采用 LVGL。
 
-在 2.4 GHz 模式下，左右半区和接收器通过外置 nRF24L01+ 通信。固件使用 [RF24 后端](https://github.com/c1od25/ErgoAstra-Modules/tree/main/modules/rf24/src)驱动无线芯片。接收器汇总两侧输入，通过 USB HID 向主机发送键盘报告。
+三端均通过[RF24 后端](https://github.com/c1od25/ErgoAstra-Modules/tree/main/modules/rf24/src)驱动外置 nRF24L01+。
+
+**2.4 GHz 输入路径**
+
+| 环节 | 硬件与职责 |
+|---|---|
+| 左右半区 | nRF52840 → SPI → 外置 nRF24L01+ |
+| 接收器 | nRF24L01+ → SPI → ESP32-S3 |
+| 输出 | ESP32-S3 向主机发送 USB HID 报告，并通过 LVGL 驱动显示屏。 |
 
 PCB 设计文件和外壳三维模型将在各自设计定稿后公开。
 
@@ -38,6 +42,8 @@ PCB 设计文件和外壳三维模型将在各自设计定稿后公开。
 ```
 
 仅在首次为新套件生成密钥时运行 `--init-key`。后续构建直接运行 `./scripts/build.sh`。左右半区和接收器共用同一密钥，迁移至新版 C 驱动时须一并更新。请勿公开密钥或 `build/images-*/{left,right,dongle}.uf2`。
+
+检查 EA3 构建版本、角色与屏幕预设。在仓库根目录运行 `./scripts/test.sh`，无需硬件。
 
 ## 许可与署名
 
