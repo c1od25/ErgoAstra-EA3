@@ -9,18 +9,22 @@
 
 [Contributor setup](https://github.com/c1od25/ErgoAstra/blob/main/DEVELOPMENT.md) · [ZMK changes](https://github.com/c1od25/zmk/blob/ergoastra/product/ERGOASTRA.md) · [Shared modules](https://github.com/c1od25/ErgoAstra-Modules)
 
-EA3 pairs two nRF52840 halves with external nRF24L01 radios and an ESP32-S3 receiver. Both halves and the receiver share the same 71-position layout.
+## Hardware
 
-**PCB designs and 3D enclosure models:** The editable source files for EA3 are not yet public. We will publish the files for each design once it is complete.
+EA3 is a 71-key split keyboard with a nice!nano v2 (nRF52840) in each half. It supports USB, Bluetooth LE and a dedicated 2.4 GHz receiver. The ESP32-S3 receiver runs an LVGL display interface.
 
-## Source map
+In 2.4 GHz mode, both halves and the receiver use external nRF24L01+ radios controlled by the [RF24 backend](https://github.com/c1od25/ErgoAstra-Modules/tree/main/modules/rf24/src). The receiver combines input from both halves and sends USB HID reports to the host.
+
+PCB design files and 3D enclosure models will be published as each design is finalized.
+
+## Keymap and board configuration
 
 - [Default keymap](boards/shields/ea3_rf24_v1/ea3_rf24_v1.keymap) and [physical positions](boards/shields/ea3_rf24_v1/layout_71.dtsi). Check the left and right overlays before changing a pin.
 - [Input expander](src/inputs/lab_shared_inputs.c), [mode selector](src/lab_mode_select.c) and [indicators](src/indicators) share the half configuration in [config](config).
 - [Studio integration](studio) extends the receiver schema and provides the CDC transport.
 - [ESP32-S3 port](ports/esp32s3) includes the board, USB and TinyUF2 startup patches and display runtime. The [screen module](modules/dongle-screen) adapts YADS.
 
-## Scope and licensing
+## Firmware build
 
 On x86-64 Linux or WSL2, follow [setup](https://github.com/c1od25/ErgoAstra/blob/main/DEVELOPMENT.md) for prerequisites. [The manifest](config/west.yml) pins ZMK and shared modules. Run from the repository root:
 
@@ -29,7 +33,11 @@ On x86-64 Linux or WSL2, follow [setup](https://github.com/c1od25/ErgoAstra/blob
 ./scripts/build.sh
 ```
 
-Initialize once per new kit. Reuse its key for all three roles. Keep `build/images-*/{left,right,dongle}.uf2` and the key private. Update all three roles together when switching to the MIT C radio driver. Retain the [YADS notice](modules/dongle-screen/LICENSE) and [font licenses](modules/dongle-screen/ui/src/fonts).
+Use `--init-key` once per new kit. For subsequent builds, run `./scripts/build.sh` alone. Both halves and the receiver share one key. Update all three devices together when migrating to the C driver. Keep the key and `build/images-*/{left,right,dongle}.uf2` private.
+
+## Licensing and attribution
+
+Retain the [YADS notice](modules/dongle-screen/LICENSE) and [font licenses](modules/dongle-screen/ui/src/fonts) for the display module.
 
 Original work uses [MIT](LICENSE). Retain the [ZMK notice](ZMK-LICENSE) and file headers. Files marked [Apache-2.0](LICENSE-APACHE) retain that license. The modified [core schema](studio/proto/core.proto) derives from [ZMK Studio messages](https://github.com/zmkfirmware/zmk-studio-messages) under the [upstream MIT notice](STUDIO-MESSAGES-LICENSE).
 
