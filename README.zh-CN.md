@@ -29,7 +29,7 @@ EA3 的两个 nRF52840 半区使用外置 nRF24L01 无线芯片，接收器使�
 ./scripts/build.sh
 ```
 
-每套新设备只初始化一次，三端共用同一密钥。请勿公开 `build/images-*/{left,right,dongle}.uf2` 或密钥。EA3 使用 GPL-2.0-only 的 RF24 适配层。请保留 [YADS 声明](modules/dongle-screen/LICENSE)和[字体许可](modules/dongle-screen/ui/src/fonts)。
+每套新设备只初始化一次，三端共用同一密钥。请勿公开 `build/images-*/{left,right,dongle}.uf2` 或密钥。切换到 MIT 纯 C 无线驱动时请成套更新三端。请保留 [YADS 声明](modules/dongle-screen/LICENSE)和[字体许可](modules/dongle-screen/ui/src/fonts)。
 
 原创内容采用 [MIT](LICENSE) 许可。请保留 [ZMK 声明](ZMK-LICENSE)与文件头。标注 [Apache-2.0](LICENSE-APACHE) 的文件沿用该许可。修改后的[核心消息定义](studio/proto/core.proto)源自 [ZMK Studio 消息仓](https://github.com/zmkfirmware/zmk-studio-messages)，保留[上游 MIT 声明](STUDIO-MESSAGES-LICENSE)。
 
