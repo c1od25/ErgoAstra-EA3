@@ -11,7 +11,7 @@
 
 ## 硬件配置
 
-EA3 采用 71 键布局，左右半区均使用 nice!nano v2（nRF52840），支持 USB、低功耗蓝牙和 2.4 GHz 三种连接模式。接收器基于 ESP32-S3，配备显示屏，界面采用 LVGL。
+EA3 采用 71 键布局，左右半区均使用 nice!nano v2（nRF52840），支持 USB、低功耗蓝牙和 2.4 GHz 三种连接模式。2.4 GHz USB 接收器（Dongle）基于 ESP32-S3，配备显示屏，界面采用 LVGL。
 
 三端均通过[RF24 后端](https://github.com/c1od25/ErgoAstra-Modules/tree/main/modules/rf24/src)驱动外置 nRF24L01+。
 
@@ -19,9 +19,9 @@ EA3 采用 71 键布局，左右半区均使用 nice!nano v2（nRF52840），支
 flowchart LR
     L["左半区 · nRF52840"] -->|SPI| A["nRF24L01+"]
     R["右半区 · nRF52840"] -->|SPI| B["nRF24L01+"]
-    A -->|EAP4| C
-    B -->|EAP4| C
-    subgraph rx["接收器"]
+    A -->|EAP4 · 2.4 GHz| C
+    B -->|EAP4 · 2.4 GHz| C
+    subgraph dongle["接收器"]
         C["nRF24L01+"] -->|SPI| D["ESP32-S3"]
     end
     D -->|USB HID| H["主机"]

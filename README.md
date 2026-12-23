@@ -11,7 +11,7 @@
 
 ## Hardware
 
-EA3 is a 71-key split keyboard with a nice!nano v2 (nRF52840) in each half. It supports USB, Bluetooth LE and a dedicated 2.4 GHz receiver. The ESP32-S3 receiver runs an LVGL display interface.
+EA3 is a 71-key split keyboard with a nice!nano v2 (nRF52840) in each half. It supports USB, Bluetooth LE and a dedicated 2.4 GHz USB dongle. The ESP32-S3 dongle runs an LVGL display interface.
 
 All three boards use the [RF24 backend](https://github.com/c1od25/ErgoAstra-Modules/tree/main/modules/rf24/src) to drive external nRF24L01+ radios.
 
@@ -19,9 +19,9 @@ All three boards use the [RF24 backend](https://github.com/c1od25/ErgoAstra-Modu
 flowchart LR
     L["Left · nRF52840"] -->|SPI| A["nRF24L01+"]
     R["Right · nRF52840"] -->|SPI| B["nRF24L01+"]
-    A -->|EAP4| C
-    B -->|EAP4| C
-    subgraph rx["Receiver"]
+    A -->|EAP4 · 2.4 GHz| C
+    B -->|EAP4 · 2.4 GHz| C
+    subgraph dongle["Dongle"]
         C["nRF24L01+"] -->|SPI| D["ESP32-S3"]
     end
     D -->|USB HID| H["Host"]
@@ -33,7 +33,7 @@ flowchart LR
 | Stage | Hardware and role |
 |---|---|
 | Each half | nRF52840 → SPI → external nRF24L01+ |
-| Receiver | nRF24L01+ → SPI → ESP32-S3 |
+| Dongle | nRF24L01+ → SPI → ESP32-S3 |
 | Output | ESP32-S3 sends USB HID reports to the host and drives the display with LVGL. |
 
 PCB design files and 3D enclosure models will be published as each design is finalized.
@@ -42,7 +42,7 @@ PCB design files and 3D enclosure models will be published as each design is fin
 
 - [Default keymap](boards/shields/ea3_rf24_v1/ea3_rf24_v1.keymap) and [physical positions](boards/shields/ea3_rf24_v1/layout_71.dtsi). Check the left and right overlays before changing a pin.
 - [Input expander](src/inputs/lab_shared_inputs.c), [mode selector](src/lab_mode_select.c) and [indicators](src/indicators) share the half configuration in [config](config).
-- [Studio integration](studio) extends the receiver schema and provides the CDC transport.
+- [Studio integration](studio) extends the dongle schema and provides the CDC transport.
 - [ESP32-S3 port](ports/esp32s3) includes the board, USB and TinyUF2 startup patches and display runtime. The [screen module](modules/dongle-screen) adapts YADS.
 
 ## Firmware build
@@ -54,7 +54,7 @@ On x86-64 Linux or WSL2, follow [setup](https://github.com/c1od25/ErgoAstra/blob
 ./scripts/build.sh
 ```
 
-Use `--init-key` once per new kit. For subsequent builds, run `./scripts/build.sh` alone. Both halves and the receiver share one key. Update all three devices together when migrating to the C driver. Keep the key and `build/images-*/{left,right,dongle}.uf2` private.
+Use `--init-key` once per new kit. For subsequent builds, run `./scripts/build.sh` alone. Both halves and the dongle share one key. Update all three devices together when migrating to the C driver. Keep the key and `build/images-*/{left,right,dongle}.uf2` private.
 
 Check EA3 build pins, roles and screen preset. Run `./scripts/test.sh` at the repository root without hardware.
 
