@@ -5,6 +5,10 @@
 > [!IMPORTANT]
 > 本项目当前所有文档均由 AI 模型编写，尚未完成人工修改与校对。内容可能存在错误或遗漏，请仔细甄别，并在操作前核实关键信息。后续将逐步完成人工修改与校对。
 
+检查 EA3 构建版本、角色与屏幕预设。在仓库根目录运行 `./scripts/test.sh`，无需硬件。
+
+[主机测试](https://github.com/c1od25/ErgoAstra/blob/main/doc/TESTING.zh-CN.md) · [架构与依赖](https://github.com/c1od25/ErgoAstra/blob/main/doc/ARCHITECTURE.zh-CN.md) · [AI 辅助开发](https://github.com/c1od25/ErgoAstra/blob/main/doc/AI_DEVELOPMENT.zh-CN.md)
+
 > **射频性能：尚未验证射频性能是否符合预期。** 暂不对通信距离、时延、吞吐量或可靠性作出承诺。
 
 [贡献者环境搭建](https://github.com/c1od25/ErgoAstra/blob/main/doc/DEVELOPMENT.zh-CN.md) · [ZMK 核心改动](https://github.com/c1od25/zmk/blob/ergoastra/product/ERGOASTRA.zh-CN.md) · [共享模块](https://github.com/c1od25/ErgoAstra-Modules/blob/main/README.zh-CN.md)
