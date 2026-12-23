@@ -15,6 +15,19 @@ EA3 is a 71-key split keyboard with a nice!nano v2 (nRF52840) in each half. It s
 
 All three boards use the [RF24 backend](https://github.com/c1od25/ErgoAstra-Modules/tree/main/modules/rf24/src) to drive external nRF24L01+ radios.
 
+```mermaid
+flowchart LR
+    L["Left · nRF52840"] -->|SPI| A["nRF24L01+"]
+    R["Right · nRF52840"] -->|SPI| B["nRF24L01+"]
+    A -->|EAP4| C
+    B -->|EAP4| C
+    subgraph rx["Receiver"]
+        C["nRF24L01+"] -->|SPI| D["ESP32-S3"]
+    end
+    D -->|USB HID| H["Host"]
+    D -->|LVGL| V["Display"]
+```
+
 **2.4 GHz input path**
 
 | Stage | Hardware and role |
