@@ -2,7 +2,9 @@
 #   dongle_screen  ZMK display runtime + ZMK ST7789V driver (nRF52840, ESP32-S3)
 #   ea3_rp_screen  standalone RP2040/RP2350 runtime and panel driver
 zephyr_include_directories(include)
-zephyr_library()
+if(CONFIG_LAB_RP_SCREEN OR CONFIG_LAB_ESP32S3_DISPLAY_RUNTIME OR CONFIG_SHIELD_DONGLE_SCREEN)
+  zephyr_library()
+endif()
 
 if(CONFIG_LAB_RP_SCREEN OR CONFIG_LAB_ESP32S3_DISPLAY_RUNTIME)
   zephyr_library_include_directories(${APPLICATION_SOURCE_DIR}/include)

@@ -4,6 +4,11 @@
 #define LAB_STUDIO_TRANSFORM lab_transform
 #include "layout_71.dtsi"
 
+/* ROW3 and ROW4 use the NFC pins on both halves. */
+&uicr {
+    nfct-pins-as-gpios;
+};
+
 / {
     chosen {
         zmk,kscan = &lab_kscan;
