@@ -15,6 +15,8 @@ config LAB_ESP32S3_USB_PATCH
     select USB_DEVICE_REMOTE_WAKEUP
     help
       Only provided by this branch's isolated Zephyr 4.1 patch tree.
+config ZMK_USB_HID_ATOMIC_SUBMIT
+    def_bool LAB_ESP32S3_USB_PATCH
 config LAB_ESP32S3_DISPLAY_RUNTIME
     bool "EA3 single-queue delayed display startup"
     depends on SOC_ESP32S3 && SHIELD_DONGLE_SCREEN && ZMK_DISPLAY

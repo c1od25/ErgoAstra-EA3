@@ -42,7 +42,7 @@ PCB design files and 3D enclosure models will be published as each design is fin
 
 - [Default keymap](boards/shields/ergoastra_ea3/ergoastra_ea3.keymap) and [physical positions](boards/shields/ergoastra_ea3/ergoastra_ea3_layout.dtsi). Check the left and right overlays before changing a pin.
 - [Input expander](src/inputs/lab_shared_inputs.c), [mode selector](src/lab_mode_select.c) and [indicators](src/indicators) share the half configuration in [config](config).
-- [Studio integration](studio) extends the dongle schema and provides the CDC transport.
+- [Studio integration](studio) provides product policy and version metadata.
 - [ESP32-S3 port](ports/esp32s3) includes the board, USB and TinyUF2 startup patches and display runtime. The [screen module](modules/dongle-screen) adapts YADS.
 
 ## Firmware build
@@ -62,6 +62,6 @@ Check EA3 build pins, roles and screen preset. Run `./scripts/test.sh` at the re
 
 Retain the [YADS notice](modules/dongle-screen/LICENSE) and [font licenses](modules/dongle-screen/ui/src/fonts) for the display module.
 
-Original work uses [MIT](LICENSE). Retain the [ZMK notice](ZMK-LICENSE) and file headers. Files marked [Apache-2.0](LICENSE-APACHE) retain that license. The modified [core schema](studio/proto/core.proto) derives from [ZMK Studio messages](https://github.com/zmkfirmware/zmk-studio-messages) under the [upstream MIT notice](STUDIO-MESSAGES-LICENSE).
+Original work uses [MIT](LICENSE). Retain the [ZMK notice](ZMK-LICENSE) and file headers. Files marked [Apache-2.0](LICENSE-APACHE) retain that license. The modified [core schema](https://github.com/c1od25/ErgoAstra-Modules/blob/main/modules/studio/proto/core.proto) derives from [ZMK Studio messages](https://github.com/zmkfirmware/zmk-studio-messages) under the [upstream MIT notice](STUDIO-MESSAGES-LICENSE).
 
 [Credits](https://github.com/c1od25/ErgoAstra/blob/main/doc/CREDITS.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)

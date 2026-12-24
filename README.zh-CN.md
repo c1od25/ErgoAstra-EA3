@@ -42,7 +42,7 @@ PCB 设计文件和外壳三维模型将在各自设计定稿后公开。
 
 - [默认键图](boards/shields/ergoastra_ea3/ergoastra_ea3.keymap)和[物理位置](boards/shields/ergoastra_ea3/ergoastra_ea3_layout.dtsi)。更改引脚前请核对左右两侧的设备树覆盖文件。
 - [输入扩展器](src/inputs/lab_shared_inputs.c)、[模式选择器](src/lab_mode_select.c)和[指示灯](src/indicators)共用[半区配置](config)。
-- [Studio 集成](studio)扩展了接收器消息定义并提供 CDC 传输。
+- [Studio 集成](studio)提供本产品的接入策略和版本信息。
 - [ESP32-S3 移植](ports/esp32s3)包含板级定义、USB 与 TinyUF2 启动补丁及显示运行时。[屏幕模块](modules/dongle-screen)基于 YADS 改编。
 
 ## 固件构建
@@ -62,6 +62,6 @@ PCB 设计文件和外壳三维模型将在各自设计定稿后公开。
 
 显示模块保留 [YADS 版权声明](modules/dongle-screen/LICENSE)和[字体许可](modules/dongle-screen/ui/src/fonts)。
 
-原创内容采用 [MIT](LICENSE) 许可。请保留 [ZMK 声明](ZMK-LICENSE)与文件头。标注 [Apache-2.0](LICENSE-APACHE) 的文件沿用该许可。修改后的[核心消息定义](studio/proto/core.proto)源自 [ZMK Studio 消息仓](https://github.com/zmkfirmware/zmk-studio-messages)，保留[上游 MIT 声明](STUDIO-MESSAGES-LICENSE)。
+原创内容采用 [MIT](LICENSE) 许可。请保留 [ZMK 声明](ZMK-LICENSE)与文件头。标注 [Apache-2.0](LICENSE-APACHE) 的文件沿用该许可。修改后的[核心消息定义](https://github.com/c1od25/ErgoAstra-Modules/blob/main/modules/studio/proto/core.proto)源自 [ZMK Studio 消息仓](https://github.com/zmkfirmware/zmk-studio-messages)，保留[上游 MIT 声明](STUDIO-MESSAGES-LICENSE)。
 
 [来源与致谢](https://github.com/c1od25/ErgoAstra/blob/main/doc/CREDITS.zh-CN.md) · [贡献指南](CONTRIBUTING.zh-CN.md) · [安全政策](SECURITY.zh-CN.md)

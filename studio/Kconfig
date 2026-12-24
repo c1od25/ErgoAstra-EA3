@@ -5,19 +5,11 @@ config LAB_STUDIO
       Gate Studio transport selection on EA3's capability mask. Reject BLE
       sessions and images without persistent settings, and publish availability.
 
-DT_CHOSEN_LAB_STUDIO_RPC_UART := zmk,studio-rpc-uart
+config ERGOASTRA_STUDIO_RPC
+    default y if LAB_STUDIO && LAB_RF24_NRF24_PRX
 
-config ZMK_STUDIO_TRANSPORT_CDC
-    bool "Composite CDC ACM"
-    depends on ZMK_STUDIO_RPC
-    select SERIAL
-    select RING_BUFFER
-    select UART_INTERRUPT_DRIVEN
-    select ZMK_STUDIO_EXTERNAL_USB_TRANSPORT
-    default y if $(dt_chosen_enabled,$(DT_CHOSEN_LAB_STUDIO_RPC_UART)) && \
-                 $(dt_chosen_has_compat,$(DT_CHOSEN_LAB_STUDIO_RPC_UART),zephyr_cdc_acm_uart)
-    help
-      Use the composite USB CDC ACM interface for Studio RPC.
+config ERGOASTRA_STUDIO_RESET
+    default y if LAB_STUDIO && SETTINGS && !SETTINGS_NONE
 
 config LAB_USB_UPDATE
     bool "EA3 wired application update using the existing UF2 bootloader"

@@ -43,7 +43,7 @@ config LAB_TCA_LEDS_ACTIVITY
 
 config LAB_BT_CONTROLS
     bool "EA3 BSW2 host Bluetooth controls and LEDs"
-    depends on DT_HAS_LAB_BT_CONTROLS_ENABLED && ZMK_SPLIT_BLE_AUX_CONTROL && SETTINGS && LAB_SHARED_INPUTS
+    depends on DT_HAS_LAB_BT_CONTROLS_ENABLED && SETTINGS && LAB_SHARED_INPUTS
 
 config ZMK_USB_HID_ASYNC_QUEUE
     bool "EA3 dongle asynchronous USB HID report queue"

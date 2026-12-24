@@ -6,6 +6,6 @@ manifest:
       import: app/west.yml
     - name: ErgoAstra-Modules
       url: https://github.com/c1od25/ErgoAstra-Modules
-      revision: eddff421908c9194064087094c6c8a1deec0966d
+      revision: cf3ca14c0acee3bab5d6e7800d96569cc8e2e8fe
   self:
     path: ErgoAstra-EA3

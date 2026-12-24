@@ -7,7 +7,6 @@
 #include <zephyr/logging/log.h>
 #include <zmk/activity.h>
 #include <zmk/ble.h>
-#include <zmk_feature_split_aux/aux_control.h>
 #include <zmk_feature_trimode/mode.h>
 
 #include "../lab_bt_controls.h"
@@ -95,42 +94,20 @@ static void update_activity_leds(int64_t now) {
     set_activity_led(&clear_led, &clear_output, 0);
 }
 #endif
-#if IS_ENABLED(CONFIG_ZMK_BLE_HID)
-static struct k_spinlock status_lock;
-static struct zmk_split_bt_aux_status cached_status;
-static int64_t status_at;
-static bool status_valid;
-
+#if IS_ENABLED(CONFIG_ZMK_BLE_HID) && !IS_ENABLED(CONFIG_LAB_TCA_LEDS_ACTIVITY)
 static int64_t profile_since;
 static int64_t clear_since = -1000;
 static int last_profile = -1;
 static bool was_clearing;
-static uint8_t clear_sequence;
-
-int zmk_split_bt_aux_status_get(struct zmk_split_bt_aux_status *status) {
-    k_spinlock_key_t key = k_spin_lock(&status_lock);
-    bool valid = status_valid;
-    *status = cached_status;
-    int64_t elapsed = k_uptime_get() - status_at;
-    k_spin_unlock(&status_lock, key);
-    if (!valid || elapsed < 0) {
-        return -EAGAIN;
-    }
-    status->profile_phase_ms = (status->profile_phase_ms + elapsed) % 3000;
-    if (status->clear_elapsed_ms != UINT16_MAX) {
-        int64_t clear_age = status->clear_elapsed_ms + elapsed;
-        status->clear_elapsed_ms = clear_age < 900 ? clear_age : UINT16_MAX;
-    }
-    return 0;
-}
-
 #endif
 
 void lab_bt_indicators_update(int64_t now) {
     if ((profile_output < 0 || clear_output < 0 || blue_output < 0) && now >= retry_at) {
         lab_bt_indicators_init();
     }
-#if IS_ENABLED(CONFIG_ZMK_BLE_HID)
+#if IS_ENABLED(CONFIG_LAB_TCA_LEDS_ACTIVITY)
+    update_activity_leds(now);
+#elif IS_ENABLED(CONFIG_ZMK_BLE_HID)
     int profile = zmk_ble_active_profile_index();
     if (profile != last_profile) {
         last_profile = profile;
@@ -143,30 +120,8 @@ void lab_bt_indicators_update(int64_t now) {
     was_clearing = clearing;
     int64_t phase = (now - profile_since) % 3000;
     int64_t clear_age = now - clear_since;
-    k_spinlock_key_t key = k_spin_lock(&status_lock);
-    cached_status = (struct zmk_split_bt_aux_status){
-        .profile = profile,
-        .profile_phase_ms = phase,
-        .clear_elapsed_ms = clear_age >= 0 && clear_age < 900 ? clear_age : UINT16_MAX,
-        .clear_sequence = clear_sequence,
-    };
-    status_at = now;
-    status_valid = true;
-    k_spin_unlock(&status_lock, key);
-#endif
-
-#if IS_ENABLED(CONFIG_LAB_TCA_LEDS_ACTIVITY)
-    update_activity_leds(now);
-#else
-#if IS_ENABLED(CONFIG_ZMK_BLE_HID)
     int next_profile = !clearing && lab_bt_profile_led(profile, phase);
     int next_clear = lab_bt_clear_led(clear_age);
-#else
-    /* LED65 shows the usable right->left control connection in every mode.
-     * Raw HCI connection success alone does not establish encryption/CCC. */
-    int next_profile = zmk_split_bt_aux_is_connected();
-    int next_clear = 0;
-#endif
     if (profile_output >= 0 && next_profile != profile_output &&
         gpio_pin_set_dt(&profile_led, next_profile) == 0) {
         profile_output = next_profile;
@@ -178,35 +133,22 @@ void lab_bt_indicators_update(int64_t now) {
 #endif
 }
 
-void lab_bt_indicators_show_feedback(enum lab_bt_feedback feedback, int64_t now) {
-    bool cleared = feedback == LAB_BT_FEEDBACK_CLEAR;
+void lab_bt_indicators_command_completed(bool cleared, int64_t now) {
+#if IS_ENABLED(CONFIG_ZMK_BLE_HID)
 #if IS_ENABLED(CONFIG_ZMK_TRIMODE_STANDALONE_HALF)
     if (cleared) {
         lab_mode_rgb_confirm_clear();
     }
 #endif
 #if IS_ENABLED(CONFIG_LAB_TCA_LEDS_ACTIVITY)
-    profile_phases_left = cleared ? 0 : 2 * (feedback - LAB_BT_FEEDBACK_PROFILE_1 + 1) + 1;
+    profile_phases_left = cleared ? 0 : 2 * (zmk_ble_active_profile_index() + 1) + 1;
     next_profile_phase_at = now;
 #else
-    ARG_UNUSED(cleared);
-    ARG_UNUSED(now);
-#endif
-}
-
-void lab_bt_indicators_command_completed(bool cleared, int64_t now) {
-#if IS_ENABLED(CONFIG_ZMK_BLE_HID)
     if (cleared) {
         clear_since = now;
-        clear_sequence++;
     }
-    lab_bt_indicators_show_feedback(cleared ? LAB_BT_FEEDBACK_CLEAR
-                                           : LAB_BT_FEEDBACK_PROFILE_1 + zmk_ble_active_profile_index(),
-                                    now);
     profile_since = now;
-#else
-    ARG_UNUSED(cleared);
-    ARG_UNUSED(now);
+#endif
 #endif
 }
 
