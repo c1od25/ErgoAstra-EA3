@@ -1,2 +1,0 @@
-config SHIELD_EA3_PORT_DONGLE
-    def_bool $(shields_list_contains,ea3_port_dongle)

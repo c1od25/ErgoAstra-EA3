@@ -1,4 +1,4 @@
-#include "ea3_rf24_v1.dtsi"
+#include "ergoastra_ea3.dtsi"
 
 &lab_transform {
     col-offset = <0>;

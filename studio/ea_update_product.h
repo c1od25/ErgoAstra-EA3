@@ -6,9 +6,9 @@
 #define EA_LINEAGE "N"
 #if defined(CONFIG_SOC_ESP32S3) && defined(CONFIG_LAB_ESP32S3_TINYUF2)
 #define EA_TARGET "00030302"
-#elif defined(CONFIG_SHIELD_EA3_RF24_V1_RF_LEFT)
+#elif defined(CONFIG_SHIELD_ERGOASTRA_EA3_LEFT)
 #define EA_TARGET "00030101"
-#elif defined(CONFIG_SHIELD_EA3_RF24_V1_RF_RIGHT)
+#elif defined(CONFIG_SHIELD_ERGOASTRA_EA3_RIGHT)
 #define EA_TARGET "00030201"
 #else
 #error Unsupported EA3 update target

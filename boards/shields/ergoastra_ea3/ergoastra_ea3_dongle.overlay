@@ -1,0 +1,3 @@
+/* Studio receiver without a screen shield, panel or backlight. */
+#include "ergoastra_ea3_dongle_radio.dtsi"
+#include "ergoastra_ea3_dongle_studio.dtsi"

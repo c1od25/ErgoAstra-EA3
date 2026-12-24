@@ -1,7 +1,7 @@
 /*
  * EA3 nRF52840 dongle radio and 71-position transform, shared by both modes.
  *
- * Same RF24 PRX + USB HID central as ea3_rf24_v1_rf_dongle, but the nRF24L01
+ * Same RF24 PRX + USB HID central as ergoastra_ea3_dongle, but the nRF24L01
  * SPI/control pins are relocated so the ST7789 (YADS `dongle_screen` shield,
  * ErgoAstra pinout) can own its pins:
  *   screen: SCK D15/P1.13, MOSI D18/P1.15, MISO D14/P1.11, CS D9/P1.06,
@@ -10,13 +10,13 @@
  *   CE D10/P0.09, CSN D19/P0.02, SCK D20/P0.29, MOSI D21/P0.31,
  *   MISO D5/P0.24, IRQ D4/P0.22
  *
- * Deliberately does NOT include ea3_rf24_v1.dtsi: that would pull in kscan0
+ * Deliberately does NOT include ergoastra_ea3.dtsi: that would pull in kscan0
  * (the dongle has no keys). The transform matches the shared 71-position keymap.
  */
 #include <dt-bindings/pinctrl/nrf-pinctrl.h>
 
 #define LAB_STUDIO_TRANSFORM dongle_transform
-#include "layout_71.dtsi"
+#include "ergoastra_ea3_layout.dtsi"
 
 / {
     chosen {

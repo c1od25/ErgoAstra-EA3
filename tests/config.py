@@ -20,7 +20,7 @@ for project in ("zmk", "ErgoAstra-Modules"):
 if 'scripts/build.py" ea3 "$@"' not in Path("scripts/build.sh").read_text():
     raise SystemExit("Wrong build target: expected ea3")
 
-prefix = "boards/shields/ea3_rf24_v1/ea3_rf24_v1_rf"
+prefix = "boards/shields/ergoastra_ea3/ergoastra_ea3"
 require(prefix + "_left.conf", "LAB_RF24_PRESET_LEFT", "ZMK_TRIMODE_HOST_HALF")
 require(prefix + "_right.conf", "LAB_RF24_PRESET_RIGHT")
 require(prefix + "_dongle.conf", "LAB_RF24_PRESET_DONGLE", "ZMK_SPLIT_ROLE_CENTRAL")

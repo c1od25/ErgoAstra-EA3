@@ -1,0 +1,11 @@
+config SHIELD_ERGOASTRA_EA3_LEFT
+    def_bool $(shields_list_contains,ergoastra_ea3_left)
+
+config SHIELD_ERGOASTRA_EA3_RIGHT
+    def_bool $(shields_list_contains,ergoastra_ea3_right)
+
+config SHIELD_ERGOASTRA_EA3_DONGLE
+    def_bool $(shields_list_contains,ergoastra_ea3_dongle)
+
+config SHIELD_ERGOASTRA_EA3_DONGLE_SCREEN
+    def_bool $(shields_list_contains,ergoastra_ea3_dongle_screen)

@@ -40,7 +40,7 @@ PCB 设计文件和外壳三维模型将在各自设计定稿后公开。
 
 ## 键位布局与板级配置
 
-- [默认键图](boards/shields/ea3_rf24_v1/ea3_rf24_v1.keymap)和[物理位置](boards/shields/ea3_rf24_v1/layout_71.dtsi)。更改引脚前请核对左右两侧的设备树覆盖文件。
+- [默认键图](boards/shields/ergoastra_ea3/ergoastra_ea3.keymap)和[物理位置](boards/shields/ergoastra_ea3/ergoastra_ea3_layout.dtsi)。更改引脚前请核对左右两侧的设备树覆盖文件。
 - [输入扩展器](src/inputs/lab_shared_inputs.c)、[模式选择器](src/lab_mode_select.c)和[指示灯](src/indicators)共用[半区配置](config)。
 - [Studio 集成](studio)扩展了接收器消息定义并提供 CDC 传输。
 - [ESP32-S3 移植](ports/esp32s3)包含板级定义、USB 与 TinyUF2 启动补丁及显示运行时。[屏幕模块](modules/dongle-screen)基于 YADS 改编。

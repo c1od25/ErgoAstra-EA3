@@ -1,7 +1,7 @@
 #include <dt-bindings/pinctrl/esp32s3-pinctrl.h>
 #include <zephyr/dt-bindings/gpio/gpio.h>
 #define LAB_STUDIO_TRANSFORM dongle_transform
-#include "../../../../../boards/shields/ea3_rf24_v1/layout_71.dtsi"
+#include "../../../../../boards/shields/ergoastra_ea3/ergoastra_ea3_layout.dtsi"
 
 / {
     chosen {

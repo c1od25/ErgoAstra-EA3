@@ -22,7 +22,7 @@
 #include <dt-bindings/zmk/reset.h>
 #if defined(CONFIG_LAB_USB_RESET)
 #define LAB_UPDATE_ROLE "half"
-#elif defined(CONFIG_SHIELD_EA3_RF24_V1_RF_LEFT)
+#elif defined(CONFIG_SHIELD_ERGOASTRA_EA3_LEFT)
 #define LAB_UPDATE_ROLE "left"
 #else
 #define LAB_UPDATE_ROLE "right"

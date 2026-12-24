@@ -40,7 +40,7 @@ PCB design files and 3D enclosure models will be published as each design is fin
 
 ## Keymap and board configuration
 
-- [Default keymap](boards/shields/ea3_rf24_v1/ea3_rf24_v1.keymap) and [physical positions](boards/shields/ea3_rf24_v1/layout_71.dtsi). Check the left and right overlays before changing a pin.
+- [Default keymap](boards/shields/ergoastra_ea3/ergoastra_ea3.keymap) and [physical positions](boards/shields/ergoastra_ea3/ergoastra_ea3_layout.dtsi). Check the left and right overlays before changing a pin.
 - [Input expander](src/inputs/lab_shared_inputs.c), [mode selector](src/lab_mode_select.c) and [indicators](src/indicators) share the half configuration in [config](config).
 - [Studio integration](studio) extends the dongle schema and provides the CDC transport.
 - [ESP32-S3 port](ports/esp32s3) includes the board, USB and TinyUF2 startup patches and display runtime. The [screen module](modules/dongle-screen) adapts YADS.

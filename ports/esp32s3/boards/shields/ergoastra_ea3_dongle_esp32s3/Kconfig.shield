@@ -1,0 +1,2 @@
+config SHIELD_ERGOASTRA_EA3_DONGLE_ESP32S3
+    def_bool $(shields_list_contains,ergoastra_ea3_dongle_esp32s3)

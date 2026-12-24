@@ -1,0 +1,14 @@
+file_format: "1"
+id: ergoastra_ea3
+name: EA3
+type: shield
+url: https://github.com/c1od25/ErgoAstra-EA3
+requires: [pro_micro]
+features:
+  - keys
+  - display
+siblings:
+  - ergoastra_ea3_left
+  - ergoastra_ea3_right
+  - ergoastra_ea3_dongle_screen
+  - ergoastra_ea3_dongle

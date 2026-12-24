@@ -1,3 +1,0 @@
-/* Studio receiver without a screen shield, panel or backlight. */
-#include "dongle_radio.dtsi"
-#include "dongle_studio.dtsi"
