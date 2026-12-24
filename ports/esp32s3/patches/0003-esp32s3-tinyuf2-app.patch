@@ -1,5 +1,14 @@
 --- a/soc/espressif/common/loader.c
 +++ b/soc/espressif/common/loader.c
+@@ -90,6 +90,8 @@
+ #ifndef CONFIG_MCUBOOT
+
++#if defined(CONFIG_ESP_SIMPLE_BOOT) || defined(CONFIG_BOOTLOADER_MCUBOOT)
+ extern uint32_t _libc_heap_size;
+ static uint32_t libc_heap_size = (uint32_t)&_libc_heap_size;
++#endif
+
+ static struct rom_segments map = {
 @@ -112,20 +112,44 @@
  	/* Traverse segments to fix flash offset changes due to post-build processing */
  #ifndef CONFIG_BOOTLOADER_MCUBOOT
